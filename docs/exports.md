@@ -308,7 +308,9 @@ Optional weave font packs: Cargo features `weave-cjk`, `weave-emoji`,
 faces only; library embeds can pin host TTFs via weave `EmitOptions` /
 `TextRun::face` ([print IR](print_ir.md#host-pinned-faces-ariadnes-weave--022)).
 Pack `weave.toml` (manifest `weave` or convention) sparsely overlays
-`LayoutKnobs` for native PDF (D23); CSS themes stay Chromium-only.
+`LayoutKnobs` for native PDF (D23). Optional `weave.css` (manifest `weave_css`,
+or `weave.css` when that file exists) is the weave CSS subset, applied after
+those knobs. Theme CSS, including `themes/print.css`, stays Chromium-only.
 Pack `fonts.toml` (id → relative `.ttf`/`.otf`) loads into
 `EmitOptions::pinned_faces` for sealed `\font{id}{…}` spans (D23 / THI-356).
 Category defaults (`[text|heading|quote|cite].font` = pin id) apply when a run
@@ -323,7 +325,7 @@ and honors optional heading `body_size` for per-section body type (THI-435).
 | `-o PATH` | **Required** output PDF path |
 | `--backend chromium\|native` | `native` (default; ariadnes-weave; needs `native-pdf`) or `chromium` |
 | `--theme-id ID` | Pack theme for Chromium HTML-print; also selects native profile when set (`print` / `manuscript` / `deck`) |
-| `--template ID` / `--template-root DIR` | Template pack (Chromium CSS; native optional `weave.toml`) |
+| `--template ID` / `--template-root DIR` | Template pack (Chromium CSS; native optional `weave.toml` / `weave.css`) |
 | `--chapter N` | Restrict body to the Nth H1-bounded chapter (1-based; same flag on all export views) |
 
 PDF is a lossy print sink — never an editable canonical source. Browser

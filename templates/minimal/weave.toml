@@ -1,5 +1,6 @@
 # Sparse native layout overlay for ariadnes-weave (D23).
-# Merged onto LayoutKnobs::bundled(); CSS themes remain Chromium-only.
+# Merged onto LayoutKnobs::bundled(). Theme CSS stays HTML / Chromium.
+# Optional weave.css (manifest weave_css) overlays this file on native PDF.
 #
 # Convenience prose sections may sit at the root ([quote], [text], [cite], …)
 # or under [prose.*]. Other categories use [table.*] / [deck.*] / [math.*] / [page.*].

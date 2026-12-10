@@ -3,8 +3,9 @@
 //! Two backends:
 //! - **Native** (THI-294 / THI-350, feature `native-pdf`): print IR →
 //!   `ariadnes_weave::emit_pdf_with` with pack overlays (D23): `weave.toml` →
-//!   layout knobs (THI-357), `fonts.toml` → `EmitOptions::pinned_faces` (THI-356).
-//!   CLI / library default since 0.3.0.
+//!   layout knobs (THI-357), optional `weave.css` subset on top of those knobs,
+//!   `fonts.toml` → `EmitOptions::pinned_faces` (THI-356).
+//!   CLI / library default since 0.3.0. Theme `themes/print.css` is not an input.
 //! - **Chromium** (opt-in `--backend chromium`): semantic HTML + print-theme →
 //!   headless Chromium
 //!
@@ -75,7 +76,7 @@ pub struct PdfExportOptions {
     pub template_root: PathBuf,
     /// Pack id; falls back to catalog `template_id`, then [`super::template::DEFAULT_TEMPLATE_ID`].
     ///
-    /// Used by Chromium (theme CSS) and native (optional pack `weave.toml` overlay).
+    /// Used by Chromium (theme CSS) and native (optional `weave.toml` / `weave.css`).
     pub template_id: Option<String>,
     /// Theme id; defaults to [`THEME_PRINT`], or manuscript theme for `doc_kind = manuscript`.
     pub theme_id: Option<String>,
@@ -169,7 +170,7 @@ fn export_pdf_native(path: &Path, output: &Path, options: &PdfExportOptions) -> 
 
     use super::pack_fonts::resolve_pack_fonts;
     use super::print::{PrintBuildOptions, build_print_document};
-    use super::weave_pack::resolve_pack_layout;
+    use super::weave_pack::{apply_pack_weave_css, resolve_pack_layout};
 
     let file = TesFile::open(path)?;
     let catalog = file.catalog();
@@ -189,10 +190,17 @@ fn export_pdf_native(path: &Path, output: &Path, options: &PdfExportOptions) -> 
         },
     )?;
     let catalog_template = catalog.and_then(|c| c.template_id.as_deref());
-    let layout = resolve_pack_layout(
+    let mut layout = resolve_pack_layout(
         &options.template_root,
         options.template_id.as_deref(),
         catalog_template,
+    )?;
+    apply_pack_weave_css(
+        &options.template_root,
+        options.template_id.as_deref(),
+        catalog_template,
+        &doc.profile,
+        &mut layout,
     )?;
     let fonts = resolve_pack_fonts(
         &options.template_root,
@@ -625,6 +633,216 @@ mod tests {
         let bytes = fs::read(&out).unwrap();
         assert!(bytes.starts_with(b"%PDF-"));
         assert!(bytes.len() > 200);
+    }
+
+    #[cfg(feature = "native-pdf")]
+    fn write_overlay_pack(root: &Path, id: &str, manifest_extra: &str, files: &[(&str, &str)]) {
+        let pack = root.join(id);
+        fs::create_dir_all(pack.join("themes")).unwrap();
+        let manifest = format!(
+            r#"{{"id":"{id}","version":"0.0.1","themes":{{"print":"themes/print.css"}}{manifest_extra}}}"#
+        );
+        fs::write(pack.join("manifest.json"), manifest).unwrap();
+        // Invalid as weave CSS on purpose: native emit must not parse theme CSS.
+        fs::write(pack.join("themes/print.css"), "body { display: flex; }\n").unwrap();
+        for (name, body) in files {
+            let path = pack.join(name);
+            if let Some(parent) = path.parent() {
+                fs::create_dir_all(parent).unwrap();
+            }
+            fs::write(path, body).unwrap();
+        }
+    }
+
+    #[cfg(feature = "native-pdf")]
+    fn export_overlay(dir: &Path, template_root: &Path, template_id: &str) -> Result<Vec<u8>> {
+        let tes = dir.join("note.tes");
+        if !tes.is_file() {
+            fs::write(&tes, crate::fixtures::v0::encode_note_three_chunks())?;
+        }
+        let out = dir.join(format!("{template_id}.pdf"));
+        export_pdf(
+            &tes,
+            &out,
+            &PdfExportOptions {
+                backend: PdfBackend::Native,
+                template_root: template_root.to_path_buf(),
+                template_id: Some(template_id.to_string()),
+                ..PdfExportOptions::default()
+            },
+        )?;
+        Ok(fs::read(&out)?)
+    }
+
+    #[cfg(feature = "native-pdf")]
+    fn assert_mediabox(bytes: &[u8], size: ariadnes_weave::PageSize) {
+        let (w, h) = size.dimensions();
+        let needle = format!("/MediaBox [0 0 {} {}]", w as i32, h as i32);
+        let text = String::from_utf8_lossy(bytes);
+        assert!(text.contains(&needle), "missing {needle}");
+    }
+
+    #[cfg(feature = "native-pdf")]
+    #[test]
+    fn export_pdf_native_page_setup_overlay_changes_pdf() {
+        use ariadnes_weave::PageSize;
+
+        let dir = tempdir().unwrap();
+        let baseline = export_overlay(dir.path(), &dir.path().join("missing"), "baseline").unwrap();
+        assert_mediabox(&baseline, PageSize::A4);
+
+        write_overlay_pack(
+            dir.path(),
+            "letter",
+            "",
+            &[("weave.toml", "[page.setup]\npage_size = \"letter\"\n")],
+        );
+        let letter = export_overlay(dir.path(), dir.path(), "letter").unwrap();
+        assert_mediabox(&letter, PageSize::UsLetter);
+        assert_ne!(baseline, letter, "page size should change PDF bytes");
+        let letter_again = export_overlay(dir.path(), dir.path(), "letter").unwrap();
+        assert_eq!(letter, letter_again);
+
+        write_overlay_pack(
+            dir.path(),
+            "letter-margin",
+            "",
+            &[(
+                "weave.toml",
+                "[page.setup]\npage_size = \"letter\"\nmargin_left = 108.0\n",
+            )],
+        );
+        let margin = export_overlay(dir.path(), dir.path(), "letter-margin").unwrap();
+        assert_mediabox(&margin, PageSize::UsLetter);
+        assert_ne!(letter, margin, "side margin should change PDF bytes");
+
+        write_overlay_pack(
+            dir.path(),
+            "letter-footer",
+            "",
+            &[(
+                "weave.toml",
+                "[page.setup]\npage_size = \"letter\"\npage_number_format = \"page_n\"\npage_number_align = \"left\"\n",
+            )],
+        );
+        let footer = export_overlay(dir.path(), dir.path(), "letter-footer").unwrap();
+        assert_mediabox(&footer, PageSize::UsLetter);
+        assert_ne!(
+            letter, footer,
+            "footer format and align should change PDF bytes"
+        );
+    }
+
+    #[cfg(feature = "native-pdf")]
+    #[test]
+    fn export_pdf_native_master_page_setup_changes_pdf() {
+        use ariadnes_weave::PageSize;
+
+        let dir = tempdir().unwrap();
+        let baseline = export_overlay(dir.path(), &dir.path().join("missing"), "baseline").unwrap();
+        assert_mediabox(&baseline, PageSize::A4);
+
+        write_overlay_pack(
+            dir.path(),
+            "wide",
+            "",
+            &[(
+                "tessera.toml",
+                "[weave.page.setup]\npage_size = \"widescreen-16x9\"\n",
+            )],
+        );
+        let wide = export_overlay(dir.path(), dir.path(), "wide").unwrap();
+        assert_mediabox(&wide, PageSize::Widescreen16x9);
+        assert_ne!(baseline, wide);
+
+        write_overlay_pack(
+            dir.path(),
+            "wide-side",
+            "",
+            &[(
+                "tessera.toml",
+                "[weave.page.setup]\npage_size = \"widescreen-16x9\"\nmargin_right = 96.0\npage_number_align = \"end\"\n",
+            )],
+        );
+        let side = export_overlay(dir.path(), dir.path(), "wide-side").unwrap();
+        assert_mediabox(&side, PageSize::Widescreen16x9);
+        assert_ne!(
+            wide, side,
+            "master side margin and footer align should change PDF bytes"
+        );
+    }
+
+    #[cfg(feature = "native-pdf")]
+    #[test]
+    fn export_pdf_native_weave_css_overlays_toml() {
+        use ariadnes_weave::PageSize;
+
+        let dir = tempdir().unwrap();
+        let toml = "[page.setup]\npage_size = \"letter\"\nmargin_left = 90.0\npage_number_format = \"page_n\"\n";
+        write_overlay_pack(dir.path(), "toml-letter", "", &[("weave.toml", toml)]);
+        let letter = export_overlay(dir.path(), dir.path(), "toml-letter").unwrap();
+        assert_mediabox(&letter, PageSize::UsLetter);
+
+        write_overlay_pack(
+            dir.path(),
+            "css-a4",
+            "",
+            &[
+                ("weave.toml", toml),
+                ("weave.css", "@page { size: a4; margin-right: 48pt; }\n"),
+            ],
+        );
+        let a4_margin = export_overlay(dir.path(), dir.path(), "css-a4").unwrap();
+        assert_mediabox(&a4_margin, PageSize::A4);
+        assert_ne!(letter, a4_margin, "CSS page size should overlay TOML");
+
+        write_overlay_pack(
+            dir.path(),
+            "css-a4-size",
+            "",
+            &[("weave.toml", toml), ("weave.css", "@page { size: a4; }\n")],
+        );
+        let a4_only = export_overlay(dir.path(), dir.path(), "css-a4-size").unwrap();
+        assert_mediabox(&a4_only, PageSize::A4);
+        assert_ne!(
+            a4_margin, a4_only,
+            "CSS side margin should change PDF bytes"
+        );
+    }
+
+    #[cfg(feature = "native-pdf")]
+    #[test]
+    fn export_pdf_native_weave_css_parser_error() {
+        let dir = tempdir().unwrap();
+        write_overlay_pack(
+            dir.path(),
+            "badcss",
+            "",
+            &[("weave.css", "body { display: flex; }\n")],
+        );
+        let err = export_overlay(dir.path(), dir.path(), "badcss").unwrap_err();
+        let message = err.to_string();
+        assert!(message.contains("CSS parse error"), "{message}");
+        assert!(message.contains("display"), "{message}");
+    }
+
+    #[cfg(feature = "native-pdf")]
+    #[test]
+    fn export_pdf_native_manifest_weave_css_skips_print_css() {
+        use ariadnes_weave::PageSize;
+
+        let dir = tempdir().unwrap();
+        write_overlay_pack(
+            dir.path(),
+            "named",
+            r#","weave_css":"styles/native.css""#,
+            &[
+                ("styles/native.css", "@page { size: letter; }\n"),
+                ("weave.css", "body { display: flex; }\n"),
+            ],
+        );
+        let bytes = export_overlay(dir.path(), dir.path(), "named").unwrap();
+        assert_mediabox(&bytes, PageSize::UsLetter);
     }
 
     #[test]

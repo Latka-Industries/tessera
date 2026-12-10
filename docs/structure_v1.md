@@ -51,7 +51,7 @@ re-printing HTML/CSS. HTML remains the preview/interchange sink (D21).
 | Citations | Cite wire + BibTeX/CSL | Cite writer, spans, styles, interchange | shipped (M8) |
 | HTML | Import/export implemented | AI-safe and themed profiles remain distinct | shipped (M6) |
 | Browser preview | `tes serve` + theme packs | Theme packs + safe reload | shipped (M7) |
-| PDF | `tes export --pdf` | Native print IR → ariadnes-weave (Chromium opt-in) | shipped (M7 / 0.3.0 default; 0.3.1 section size; 0.3.2 mid-doc `\size`; 0.3.3 nested extract dedupe) |
+| PDF | `tes export --pdf` | Native print IR → ariadnes-weave (Chromium opt-in) | shipped (M7 / 0.3.0 default; 0.3.1 section size; 0.3.2 mid-doc `\size`; 0.3.3 nested extract dedupe; 0.3.4 page setup + `weave.css`) |
 | Slides | Region-based slide chunks | Named regions, no freeform coordinates | shipped (M9) |
 | Layout blocks | `ChunkType::Layout` + `place`/`vspace`/`rule` | Closed ops; weave paints; not pack macros | shipped (D24 / THI-363..364) |
 | History (first slice) | `save` / `log` / `diff` / `changelog` | Content-addressed revisions + drafts | shipped (M10) |
@@ -209,6 +209,9 @@ A Tessera template is a folder/pack with a versioned manifest:
 - optional `weave.toml` (or manifest `weave` path) — sparse overlay on
   ariadnes-weave `LayoutKnobs` for native PDF (D23); optional
   category `font` pin ids (`[text|heading|quote|cite].font`, THI-360);
+- optional `weave.css` (or manifest `weave_css` path) — weave CSS subset
+  applied after those knobs (`@page`, `body`, `p`, `h1`–`h6`, `blockquote`,
+  `code`, `table`). Not `themes/print.css`. Unsupported CSS fails the export;
 - optional `typography.toml` / `aliases.toml` / `phrases.toml` — expand once at
   `tes format` / edit-write (D23 / THI-354 / THI-355); sealed body stores
   results (`\phrase{key}{arg…}` → ordinary Tessprek; `{argN}`/`$N` slots; lossy);
@@ -229,7 +232,8 @@ CSS/assets.
 
 `tes serve` projects `.tes` to HTML and applies a draft or print theme.
 `tes export --pdf` defaults to print IR → `ariadnes-weave` (optional pack
-`weave.toml` / `fonts.toml`); `--backend chromium` uses HTML + print-theme.
+`weave.toml` / `weave.css` / `fonts.toml`); `--backend chromium` uses HTML +
+print-theme.
 Browser preview and PDF are two sinks of shared `.tes` structure, not one CSS
 engine.
 

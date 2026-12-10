@@ -240,7 +240,8 @@ quality: THI-256 / THI-291+.
 
 **Decision (D23):** Layout and authoring shortcuts stay in **external versioned
 packs** and a **closed Tessprek vocabulary**. Documents do **not** embed
-programmable macros (`\newcommand`). CSS never drives native PDF knobs (D21).
+programmable macros (`\newcommand`). Theme CSS never drives native PDF (D21).
+Optional `weave.css` is the closed weave subset, applied after `weave.toml`.
 
 ### Parallel sinks (sparse pack)
 
@@ -249,6 +250,7 @@ pack/
   manifest.json       # id, version, cite_style_id, themes, optional overlay paths
   themes/*.css        # HTML / Chromium preview only
   weave.toml          # optional overlay on ariadnes-weave LayoutKnobs
+  weave.css           # optional weave CSS subset; overlays weave.toml on native PDF
   aliases.toml        # optional fixed string shortcuts
   phrases.toml        # optional parameterized boilerplate
   typography.toml     # optional substitutions (... → …, -> → →)
@@ -262,14 +264,15 @@ defaults remain the baseline; overlays are sparse key overrides.
 
 | File | Owns |
 | --- | --- |
-| `weave.toml` | Native spacing + closed aesthetics (indent, italic quote, optional hex colors, cite/bib paint, optional category `font` pin ids) |
-| `themes/*.css` | Browser look only |
+| `weave.toml` | Native spacing + closed aesthetics (indent, italic quote, optional hex colors, cite/bib paint, optional category `font` pin ids, `[page.setup]`) |
+| `weave.css` | Native weave CSS subset after `weave.toml` (manifest `weave_css`, or `weave.css` when the file exists). Not a theme stylesheet |
+| `themes/*.css` | Browser / Chromium look only (`themes/print.css` is never fed to native emit) |
 | `cite_style_id` / cite-style pack | Marker form `[1]` / `[@key]`, References **text** projection |
 | Tessprek | Structure + closed commands that seal to chunks/spans |
 
 **Manifest** stays pointers + identity (not layout data). Optional relative
-paths: `pack`, `weave`, `typography`, `aliases`, `phrases`, `fonts` (else
-convention filenames when present).
+paths: `pack`, `weave`, `weave_css`, `typography`, `aliases`, `phrases`, `fonts`
+(else convention filenames when present).
 
 ### Master `tessera.toml` (THI-367)
 
@@ -336,7 +339,7 @@ Sealed `.tes` stores ordinary chunks/spans (or resolved Unicode), not live macro
 ### Explicitly rejected
 
 - Document-defined macros / TeX-like expansion languages in `.tes`
-- CSS → knobs
+- Arbitrary / theme CSS → knobs (`weave.css` is the closed subset only)
 - Tessprek commands for every glyph (`\ldots`, arrows, …)
 - Full CSL formatting inside weave TOML
 

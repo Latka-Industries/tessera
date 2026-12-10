@@ -6,8 +6,9 @@
 //!
 //! D23 pack overlays (sparse): [`pack_text`] (typography / aliases / phrases),
 //! [`pack_fonts`] (`fonts.toml` → pinned TTFs), and `weave_pack` (`weave.toml`
-//! → layout knobs; feature `native-pdf`). Optional master [`pack_master`]
-//! (`tessera.toml`, THI-367) consolidates those sections.
+//! → layout knobs, then optional `weave.css`; feature `native-pdf`). Optional
+//! master [`pack_master`] (`tessera.toml`, THI-367) consolidates the TOML sections.
+//! Theme CSS stays on the HTML / Chromium path.
 //!
 //! - [`template`] — external theme/template packs (`docs/structure_v1.md`).
 //! - [`preview`] — loopback `tes serve` HTML preview.
