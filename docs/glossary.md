@@ -61,7 +61,7 @@ Terms used consistently across Tessera docs, issues, and code.
 | --- | --- |
 | **Structure** | Blocks, headings, slide order — stored in chunks. |
 | **Theme pack** | External versioned manifest + CSS/assets applied at export; referenced by id/hash, not canonical content. |
-| **Template** | Theme pack plus allowed blocks, `doc_kind` defaults, cite style, slide regions, export targets, and optional starter Tessera Markdown. Optional D23 overlays: sparse `weave.toml` / `typography.toml` / `aliases.toml` / `phrases.toml` / `fonts.toml`, or master `tessera.toml` (THI-367). |
+| **Template** | Theme pack plus allowed blocks, `doc_kind` defaults, cite style, slide regions, export targets, and optional starter Tessera Markdown. Optional D23 overlays: sparse `weave.toml` / `weave.css` / `typography.toml` / `aliases.toml` / `phrases.toml` / `fonts.toml`, or master `tessera.toml` (THI-367). `weave.css` is the native weave subset; `themes/print.css` stays HTML/Chromium. |
 | **Pack-pinned font** | Pack `fonts.toml` id → TTF/OTF bytes loaded into weave `EmitOptions::pinned_faces`; Tessprek `\font{id}{…}` seals to `InlineKind::Font`. Category defaults (`[text|heading|quote|cite].font` in `weave.toml`) use the same pin ids when `TextRun.face` is unset. |
 | **Mid-document size** | Tessprek `\size{N}{…}` (N = whole points) → `InlineKind::Font.size_milli_pt` → weave `TextRun.size_milli_pt` / HTML `font-size: Npt` (THI-714 / THI-715 / **0.3.2**). Nest inside `\font` for face + size; **0.3.3** / THI-723 dedupes coextensive extract. |
 | **Export / view** | Decoded projection: `--raw`, `--ai-text`, `--html`, etc. |

@@ -22,6 +22,7 @@ cyrillic = "fonts/LiberationSans-Regular.ttf"
 
 [weave]
 # Sparse native layout overlay for ariadnes-weave (D23), nested under [weave].
+# Optional weave.css overlays [weave] on native PDF. Theme CSS stays Chromium.
 
 [weave.quote]
 # Distinct from bundled indent (18) so pack overlay is easy to spot in tests.

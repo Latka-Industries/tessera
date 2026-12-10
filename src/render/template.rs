@@ -4,8 +4,10 @@
 //! by `template_id` / `theme_id`; this module loads the folder + manifest.
 //!
 //! Optional D23 overlays (convention filenames or manifest paths): `weave.toml`,
-//! `typography.toml`, `aliases.toml`, `phrases.toml`, `fonts.toml`.
+//! `weave.css`, `typography.toml`, `aliases.toml`, `phrases.toml`, `fonts.toml`.
 //! Optional master form: `tessera.toml` (THI-367) with sections for those concerns.
+//! `weave.css` is the native weave CSS subset. Theme stylesheets such as
+//! `themes/print.css` stay on the HTML / Chromium path.
 
 use std::collections::BTreeMap;
 use std::fs;
@@ -23,6 +25,11 @@ pub const DEFAULT_PACK_NAME: &str = "tessera.toml";
 
 /// Convention filename for native layout knob overlay (D23).
 pub const DEFAULT_WEAVE_NAME: &str = "weave.toml";
+
+/// Convention filename for the native weave CSS subset (ariadnes-weave 0.2.17).
+///
+/// Not a theme stylesheet. `themes/print.css` stays HTML / Chromium only.
+pub const DEFAULT_WEAVE_CSS_NAME: &str = "weave.css";
 
 /// Convention filename for typography substitutions (D23 / THI-354).
 pub const DEFAULT_TYPOGRAPHY_NAME: &str = "typography.toml";
@@ -86,6 +93,13 @@ pub struct TemplateManifest {
     /// When omitted, native emit uses [`DEFAULT_WEAVE_NAME`] if that file exists.
     #[serde(default)]
     pub weave: Option<String>,
+    /// Optional path to the native weave CSS subset relative to the pack root.
+    ///
+    /// When omitted, native emit uses [`DEFAULT_WEAVE_CSS_NAME`] if that file
+    /// exists. This is not a theme path: `themes/print.css` is HTML / Chromium
+    /// only and is never selected here.
+    #[serde(default)]
+    pub weave_css: Option<String>,
     /// Optional path to typography substitutions relative to the pack root.
     ///
     /// When omitted, format/compile uses [`DEFAULT_TYPOGRAPHY_NAME`] if present.
@@ -168,6 +182,9 @@ impl TemplatePack {
         if let Some(weave) = &manifest.weave {
             require_pack_relative_file(&root, weave, "weave overlay")?;
         }
+        if let Some(weave_css) = &manifest.weave_css {
+            require_pack_relative_file(&root, weave_css, "weave CSS")?;
+        }
         if let Some(typography) = &manifest.typography {
             require_pack_relative_file(&root, typography, "typography overlay")?;
         }
@@ -243,6 +260,15 @@ impl TemplatePack {
     #[must_use]
     pub fn weave_path(&self) -> Option<PathBuf> {
         self.optional_overlay_path(self.manifest.weave.as_deref(), DEFAULT_WEAVE_NAME)
+    }
+
+    /// Absolute path to the pack's native weave CSS subset, if present.
+    ///
+    /// Prefer manifest `weave_css` when set; otherwise use [`DEFAULT_WEAVE_CSS_NAME`]
+    /// when that file exists. Theme CSS (`themes/print.css`) is not a fallback.
+    #[must_use]
+    pub fn weave_css_path(&self) -> Option<PathBuf> {
+        self.optional_overlay_path(self.manifest.weave_css.as_deref(), DEFAULT_WEAVE_CSS_NAME)
     }
 
     /// Absolute path to typography substitutions, if present.
@@ -444,6 +470,52 @@ mod tests {
         assert!(print.contains("@page"));
         let weave = pack.weave_path().expect("minimal ships weave.toml");
         assert!(weave.ends_with(DEFAULT_WEAVE_NAME));
+        assert!(pack.weave_css_path().is_none());
+    }
+
+    #[test]
+    fn weave_css_uses_manifest_or_convention_not_print_css() {
+        let dir = tempfile::tempdir().unwrap();
+        fs::create_dir_all(dir.path().join("themes")).unwrap();
+        fs::write(
+            dir.path().join("themes/print.css"),
+            "body { display: flex; }\n",
+        )
+        .unwrap();
+        let mut file = fs::File::create(dir.path().join(MANIFEST_NAME)).unwrap();
+        write!(
+            file,
+            r#"{{"id":"css","version":"0.0.1","themes":{{"print":"themes/print.css"}}}}"#
+        )
+        .unwrap();
+        let pack = TemplatePack::load(dir.path()).unwrap();
+        assert!(pack.weave_css_path().is_none());
+
+        fs::write(
+            dir.path().join(DEFAULT_WEAVE_CSS_NAME),
+            "@page { size: letter; }\n",
+        )
+        .unwrap();
+        let pack = TemplatePack::load(dir.path()).unwrap();
+        let css = pack.weave_css_path().expect("convention weave.css");
+        assert!(css.ends_with(DEFAULT_WEAVE_CSS_NAME));
+        assert!(!css.ends_with("themes/print.css"));
+
+        fs::create_dir_all(dir.path().join("styles")).unwrap();
+        fs::write(
+            dir.path().join("styles/native.css"),
+            "@page { size: a4; }\n",
+        )
+        .unwrap();
+        let mut file = fs::File::create(dir.path().join(MANIFEST_NAME)).unwrap();
+        write!(
+            file,
+            r#"{{"id":"css","version":"0.0.1","themes":{{"print":"themes/print.css"}},"weave_css":"styles/native.css"}}"#
+        )
+        .unwrap();
+        let pack = TemplatePack::load(dir.path()).unwrap();
+        let css = pack.weave_css_path().expect("manifest weave_css");
+        assert!(css.ends_with("styles/native.css"));
     }
 
     #[test]

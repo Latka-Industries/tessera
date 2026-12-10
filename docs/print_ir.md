@@ -1,10 +1,12 @@
 # Print IR (`ariadnes-weave`)
 
-**Status (Tessera 0.3.3):** prose print-tree builder + CLI `--backend native`
+**Status (Tessera 0.3.4):** prose print-tree builder + CLI `--backend native`
 default (THI-288 / THI-290 / THI-294 / THI-350). Spec + D21 accepted. Requires
-**`ariadnes-weave` ≥ 0.2.16** (`TextRun.size_milli_pt` for mid-doc `\size` —
+**`ariadnes-weave` ≥ 0.2.17** (`TextRun.size_milli_pt` for mid-doc `\size` —
 THI-714 / THI-715; optional `Heading.body_size` for per-section body size —
-THI-435; pack `[page.setup]` margin / `body_pt` / `leading_factor` — THI-722;
+THI-435; pack `[page.setup]` margin / per-side margins / `body_pt` /
+`leading_factor` / `page_size` / `footer_inset` / page-number format and align —
+THI-722 / THI-763; pack `weave.css` subset after those knobs — THI-767;
 plus 0.2.14 in-column headings / titled bands / math / tables inside `Columns`;
 titled-band `PrintBlock::Callout`; `[body].line_numbers`; roman/arabic `{page}`
 + even/odd chrome; per-block `text_align`, live `{heading}` chrome,
@@ -14,7 +16,8 @@ hyphen/widows, `TocEntry`, `/Outlines`, `Columns`, figure/table `dest_id` since
 title/caption IR + `style.underline` since 0.2.8; quote italic + aesthetic knobs
 since 0.2.7; `TextRun.face` pins since 0.2.2; category default fonts via
 `[text|heading|quote|cite].font` in pack `weave.toml` — THI-360). Pack
-`fonts.toml` → `EmitOptions::pinned_faces` and `weave.toml` → layout knobs (D23).
+`fonts.toml` → `EmitOptions::pinned_faces`, `weave.toml` → layout knobs, then
+optional `weave.css` (D23). Theme `themes/print.css` stays HTML / Chromium.
 Caption/underline bridge (THI-349) maps figure fields and inline underline into
 weave. THI-324 maps sealed `TextRole::Row`, `\icon` Font spans, and
 `\block{indent=N}` into weave `PrintBlock::Row` / run indent; `--theme-id resume`
@@ -59,8 +62,9 @@ unfolding**: same `.tes` + same **print profile** version → same pagination.
 | PDF bytes | `ariadnes-weave` | Laid-out pages |
 | HTML + CSS theme | Tessera template packs | Browser preview / interchange (`tes serve`, `--html`) |
 
-**PDF source of truth for layout** = print IR + profile, not CSS.
-**HTML** remains the browser sink; it does not drive native PDF.
+**PDF source of truth for layout** = print IR + profile, plus pack `weave.toml`
+and optional `weave.css` written onto weave knobs. Theme CSS does not drive
+native PDF. **HTML** remains the browser sink.
 
 `tes export --pdf` defaults to native (`--backend native`) since 0.3.0
 (THI-350). Chromium HTML-print is `--backend chromium`.
@@ -239,11 +243,47 @@ lookup (that remains later / THI-311).
 
 **Tessera today:** `InlineKind::Font { font_id }` maps to weave `TextRun.face`
 (D23 / THI-356). The CLI native path loads pack `fonts.toml` into
-weave `EmitOptions::pinned_faces` and pack `weave.toml` into layout knobs when a
-template pack is resolvable; otherwise `EmitOptions::bundled_only()`.
+weave `EmitOptions::pinned_faces` and pack `weave.toml` into layout knobs, then
+optional `weave.css`, when a template pack is resolvable; otherwise
+`EmitOptions::bundled_only()`.
 Optional category defaults (`[text|heading|quote|cite].font` pin ids) apply when
 `TextRun.face` is unset; explicit `\font{id}{…}` / `TextRun.face` still wins
 (THI-360).
+
+### Page setup (`[page.setup]`, weave **0.2.17**)
+
+Pack `weave.toml` `[page.setup]` and master `tessera.toml` `[weave.page.setup]`
+merge onto weave `DocumentSetupKnobs`. Absent keys keep the profile. Do not
+rename keys.
+
+| Key | Meaning |
+| --- | --- |
+| `margin` | Uniform inset in points. Fills any side still unset. Must be `> 0` |
+| `margin_left` / `margin_right` / `margin_top` / `margin_bottom` | Per-side inset in points. An explicit side wins over `margin`. Must be `> 0` |
+| `body_pt` / `leading_factor` | Body size and leading factor (`leading = body_pt × factor`) |
+| `space_before` / `space_after` | Paragraph gap before / after. `0` is kept |
+| `page_size` | `letter`, `a4`, `widescreen-16x9` |
+| `footer_inset` | Footer baseline in points from the bottom edge. Omitted keeps the bundled footer baseline |
+| `page_number_format` | `hidden`, `number`, `number_of_total`, `page_n`, `dash` |
+| `page_number_align` | `left`, `center`, `right` (`start` and `end` accepted) |
+
+### Pack `weave.css` (weave subset, not a theme)
+
+After those knobs are merged, native export reads an optional CSS file and
+calls `ariadnes_weave::parse_css`, then `CssStylesheet::apply`, before
+`emit_pdf_with`. TOML is the base. CSS is the overlay. `emit_pdf_with`
+re-resolves profile metrics from `[page.setup]`, so page size, margins, body
+size, and leading have to land on the knobs (which `apply` does).
+
+Convention: manifest field `weave_css`, or `weave.css` at the pack root when
+that file exists. This is not `themes/print.css`. Theme stylesheets stay on
+the HTML / Chromium path and are not passed to `parse_css`.
+
+Selectors: `@page`, `body`, `p`, `h1`–`h6`, `blockquote`, `code`, `table`.
+Properties: `font-family`, `font-size`, `line-height`, `color`, `background`,
+`margin`, `padding`, `border`, `text-align`. Anything else is a `CssError` and
+fails the export with that parser error. Borders and non-body backgrounds
+warn. One style per tag — not a CSS engine.
 
 ### Page chrome (`ariadnes-weave` path / THI-392)
 
@@ -390,8 +430,9 @@ Default is `native` since 0.3.0 (THI-350); both backends ship since 0.2.0
 **0.2.10+** for long-doc chrome / hyphen / TOC / columns / outline / float dests;
 **0.2.9+** for resume densify / Row / indent; **0.2.8+** for figure title/caption
 + underline; category fonts + aesthetic knobs since 0.2.7). Native CLI uses
-bundled faces plus optional pack `fonts.toml` pins and `weave.toml` knob overlays
-when `--template` / `--template-root` resolve a pack.
+bundled faces plus optional pack `fonts.toml` pins, `weave.toml` knob overlays,
+and `weave.css` (after the TOML) when `--template` / `--template-root` resolve
+a pack. `themes/print.css` is the Chromium/HTML stylesheet only.
 See [Host-pinned faces](#host-pinned-faces-ariadnes-weave--022) for the library
 pin path.
 
@@ -403,4 +444,4 @@ pin path.
 2. Scaffold `ariadnes-weave` (THI-289) — done
 3. Tessera print-tree builder, prose (THI-290) — done (0.2.0)
 4. Pagination + CLI wiring (THI-294) — done (0.2.0); native default (THI-350) — done (0.3.0)
-5. Deterministic fixtures (THI-292) — done in weave; tables/figures/math (THI-291); decks (THI-293); fonts (THI-307/308); host pins via `EmitOptions` (weave 0.2.2 / Tessera 0.2.1); pack `fonts.toml` + `\font` (Tessera 0.2.5 / THI-356); category fonts (Tessera 0.2.6 / THI-360); layout blocks (D24 / THI-362..363); caption/underline bridge (Tessera 0.2.8 / weave 0.2.8 / THI-349); resume row/icon/indent (Tessera 0.2.9 / weave 0.2.9 / THI-324); long-doc toc/columns/chrome/lof (Tessera 0.2.10 / weave 0.2.10 / THI-390..395); per-chunk align + `{heading}` + footnotes (Tessera 0.2.11 / weave 0.2.11 / THI-398 / 409 / 396); in-column mixed blocks (Tessera 0.2.12 / weave 0.2.14 / THI-416); native CLI default (Tessera 0.3.0 / THI-350); section body size + `#` wikilink chunk ids (Tessera 0.3.1 / weave 0.2.15 / THI-435 / THI-439); mid-doc `\size` / `size_milli_pt` (Tessera 0.3.2 / weave 0.2.16 / THI-714 / THI-715)
+5. Deterministic fixtures (THI-292) — done in weave; tables/figures/math (THI-291); decks (THI-293); fonts (THI-307/308); host pins via `EmitOptions` (weave 0.2.2 / Tessera 0.2.1); pack `fonts.toml` + `\font` (Tessera 0.2.5 / THI-356); category fonts (Tessera 0.2.6 / THI-360); layout blocks (D24 / THI-362..363); caption/underline bridge (Tessera 0.2.8 / weave 0.2.8 / THI-349); resume row/icon/indent (Tessera 0.2.9 / weave 0.2.9 / THI-324); long-doc toc/columns/chrome/lof (Tessera 0.2.10 / weave 0.2.10 / THI-390..395); per-chunk align + `{heading}` + footnotes (Tessera 0.2.11 / weave 0.2.11 / THI-398 / 409 / 396); in-column mixed blocks (Tessera 0.2.12 / weave 0.2.14 / THI-416); native CLI default (Tessera 0.3.0 / THI-350); section body size + `#` wikilink chunk ids (Tessera 0.3.1 / weave 0.2.15 / THI-435 / THI-439); mid-doc `\size` / `size_milli_pt` (Tessera 0.3.2 / weave 0.2.16 / THI-714 / THI-715); page setup + pack `weave.css` (Tessera 0.3.4 / weave 0.2.17 / THI-763 / THI-767)

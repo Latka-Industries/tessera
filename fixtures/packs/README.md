@@ -1,7 +1,10 @@
 # Browse packs (figure / weave knobs)
 
 Sparse packs for native PDF smoke — not product templates. Each declares a stub
-`print` theme (Chromium unused here) plus a `weave.toml` overlay.
+`print` theme (Chromium unused here) plus a `weave.toml` overlay. Optional
+`weave.css` (manifest `weave_css`, or `weave.css` when the file exists) is the
+native weave CSS subset and is not `themes/print.css`. See
+[`templates/README.md`](../../templates/README.md).
 
 Regenerate with `cargo run --example gen_sample_fixtures` (same as samples).
 
