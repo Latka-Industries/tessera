@@ -87,7 +87,9 @@ pub mod prelude {
         resolve_import_doc_id, rewrite_wikilinks, visit_wikilinks,
     };
     pub use crate::layout::{DocKind, OpenMode, Region, SuperblockV0};
-    pub use crate::render::pdf::{PdfBackend, PdfExportOptions, export_pdf, render_themed_html};
+    pub use crate::render::pdf::{
+        PdfBackend, PdfColorOverlay, PdfExportOptions, export_pdf, render_themed_html,
+    };
     pub use crate::render::preview::{ServeOptions, preview_html_for_path, serve_preview};
     #[cfg(feature = "native-pdf")]
     pub use crate::render::print::{

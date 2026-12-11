@@ -72,6 +72,7 @@ pub(in crate::cli) fn run_export(args: ExportArgs) -> Result<(), TesError> {
                 chapter: args.chapter,
                 chrome_path: env::var_os("TES_CHROME").map(PathBuf::from),
                 backend,
+                ..PdfExportOptions::default()
             },
         );
     }

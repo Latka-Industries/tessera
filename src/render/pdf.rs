@@ -69,6 +69,19 @@ impl FromStr for PdfBackend {
     }
 }
 
+/// Optional hex color overlay applied to native PDF output after pack layout.
+///
+/// Used by Export Center theme modes without mutating the vault pack.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct PdfColorOverlay {
+    /// Page background fill (`#RGB` / `#RRGGBB`) → `page.chrome.background`.
+    pub background: Option<String>,
+    /// Body / math / chrome text color (`#RGB` / `#RRGGBB`) → `prose.text.color`.
+    pub text: Option<String>,
+    /// Heading and cite/link accent color (`#RGB` / `#RRGGBB`) → `prose.heading.color` and `prose.cite.color`.
+    pub accent: Option<String>,
+}
+
 /// Options for themed HTML and PDF export.
 #[derive(Debug, Clone)]
 pub struct PdfExportOptions {
@@ -86,6 +99,10 @@ pub struct PdfExportOptions {
     pub chrome_path: Option<PathBuf>,
     /// PDF engine; defaults to [`PdfBackend::default`] (`native` with `native-pdf`).
     pub backend: PdfBackend,
+    /// Optional color overlay applied on the native path after pack `weave.toml` / `weave.css`.
+    ///
+    /// Leaving this `None` preserves the default Paper output.
+    pub color_overlay: Option<PdfColorOverlay>,
 }
 
 impl Default for PdfExportOptions {
@@ -98,6 +115,7 @@ impl Default for PdfExportOptions {
             chapter: None,
             chrome_path: None,
             backend: PdfBackend::default(),
+            color_overlay: None,
         }
     }
 }
@@ -202,6 +220,9 @@ fn export_pdf_native(path: &Path, output: &Path, options: &PdfExportOptions) -> 
         &doc.profile,
         &mut layout,
     )?;
+    if let Some(overlay) = &options.color_overlay {
+        apply_color_overlay(&mut layout, overlay)?;
+    }
     let fonts = resolve_pack_fonts(
         &options.template_root,
         options.template_id.as_deref(),
@@ -226,6 +247,32 @@ fn export_pdf_native(path: &Path, output: &Path, options: &PdfExportOptions) -> 
         fs::create_dir_all(parent)?;
     }
     fs::write(output, bytes)?;
+    Ok(())
+}
+
+#[cfg(feature = "native-pdf")]
+fn parse_overlay_color(field: &str, raw: &str) -> Result<ariadnes_weave::HexColor> {
+    ariadnes_weave::HexColor::parse(raw).map_err(|err| TesError::PdfEngine {
+        message: format!("invalid PDF color overlay `{field}` ({raw:?}): {err}"),
+    })
+}
+
+#[cfg(feature = "native-pdf")]
+fn apply_color_overlay(
+    layout: &mut ariadnes_weave::LayoutKnobs,
+    overlay: &PdfColorOverlay,
+) -> Result<()> {
+    if let Some(bg) = &overlay.background {
+        layout.page.chrome.background = Some(parse_overlay_color("background", bg)?);
+    }
+    if let Some(text) = &overlay.text {
+        layout.prose.text.color = Some(parse_overlay_color("text", text)?);
+    }
+    if let Some(accent) = &overlay.accent {
+        let color = parse_overlay_color("accent", accent)?;
+        layout.prose.heading.color = Some(color);
+        layout.prose.cite.color = Some(color);
+    }
     Ok(())
 }
 
@@ -843,6 +890,94 @@ mod tests {
         );
         let bytes = export_overlay(dir.path(), dir.path(), "named").unwrap();
         assert_mediabox(&bytes, PageSize::UsLetter);
+    }
+
+    #[cfg(feature = "native-pdf")]
+    #[test]
+    fn export_pdf_native_color_overlay_none_matches_default() {
+        let dir = tempdir().unwrap();
+        let tes = sample_doc(dir.path());
+        let out_default = dir.path().join("default.pdf");
+        let out_none = dir.path().join("none.pdf");
+
+        export_pdf(&tes, &out_default, &PdfExportOptions::default()).unwrap();
+        export_pdf(
+            &tes,
+            &out_none,
+            &PdfExportOptions {
+                color_overlay: None,
+                ..PdfExportOptions::default()
+            },
+        )
+        .unwrap();
+
+        assert_eq!(
+            fs::read(&out_default).unwrap(),
+            fs::read(&out_none).unwrap()
+        );
+    }
+
+    #[cfg(feature = "native-pdf")]
+    #[test]
+    fn export_pdf_native_color_overlay_recolors_without_writing_pack() {
+        let dir = tempdir().unwrap();
+        let tes = sample_doc(dir.path());
+        let pack_root = dir.path().join("packs");
+        let pack_dir = pack_root.join("vault");
+        fs::create_dir_all(&pack_dir).unwrap();
+        let weave_toml = pack_dir.join("weave.toml");
+        let original_toml = "[text]\ncolor = \"#111111\"\n";
+        fs::write(&weave_toml, original_toml).unwrap();
+
+        let out_paper = dir.path().join("paper.pdf");
+        let out_themed = dir.path().join("themed.pdf");
+
+        let base_opts = PdfExportOptions {
+            template_root: pack_root,
+            template_id: Some("vault".into()),
+            ..PdfExportOptions::default()
+        };
+        export_pdf(&tes, &out_paper, &base_opts).unwrap();
+        export_pdf(
+            &tes,
+            &out_themed,
+            &PdfExportOptions {
+                color_overlay: Some(PdfColorOverlay {
+                    background: Some("#18181b".into()),
+                    text: Some("#f4f4f5".into()),
+                    accent: Some("#60a5fa".into()),
+                }),
+                ..base_opts
+            },
+        )
+        .unwrap();
+
+        let paper_bytes = fs::read(&out_paper).unwrap();
+        let themed_bytes = fs::read(&out_themed).unwrap();
+        assert!(themed_bytes.starts_with(b"%PDF-"));
+        assert_ne!(paper_bytes, themed_bytes);
+        assert_eq!(fs::read_to_string(&weave_toml).unwrap(), original_toml);
+    }
+
+    #[cfg(feature = "native-pdf")]
+    #[test]
+    fn export_pdf_native_color_overlay_rejects_invalid_hex() {
+        let dir = tempdir().unwrap();
+        let tes = sample_doc(dir.path());
+        let out = dir.path().join("bad.pdf");
+        let err = export_pdf(
+            &tes,
+            &out,
+            &PdfExportOptions {
+                color_overlay: Some(PdfColorOverlay {
+                    background: Some("not-a-color".into()),
+                    ..PdfColorOverlay::default()
+                }),
+                ..PdfExportOptions::default()
+            },
+        )
+        .unwrap_err();
+        assert!(matches!(err, TesError::PdfEngine { .. }));
     }
 
     #[test]
