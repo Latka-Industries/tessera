@@ -73,5 +73,9 @@ pub(super) fn add_flow_figure(
         title: title.map(str::to_owned),
         caption: caption.map(str::to_owned),
         placement: ImagePlacement::Flow,
+        scale_milli: None,
+        crop: None,
+        title_align: None,
+        caption_align: None,
     })
 }

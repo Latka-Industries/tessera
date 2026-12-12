@@ -489,6 +489,10 @@ pub fn encode_figure_sample() -> Vec<u8> {
             title: None,
             caption: Some("Fixture PNG used by figure + features.figures stamp.".into()),
             placement: ImagePlacement::Flow,
+            scale_milli: None,
+            crop: None,
+            title_align: None,
+            caption_align: None,
         })
         .expect("figure");
     session.encode_file().expect("figure_sample")

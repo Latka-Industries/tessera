@@ -5,7 +5,7 @@ use std::fmt::Write as _;
 use crate::catalog::chunk::{ListKind, TextAlign, TextHeader, TextRole};
 use crate::catalog::file::TesFile;
 use crate::catalog::index::{ChunkIndexEntry, ChunkType};
-use crate::catalog::media::{ImagePayload, ImagePlacement};
+use crate::catalog::media::{FigureLabelAlign, FigureRef, ImagePayload, ImagePlacement};
 use crate::catalog::{InlineKind, InlineSpan, LinkEntry};
 use crate::error::{Result, TesError};
 use crate::io::bib::{BibEntry, format_numeric_marker, format_reference_body};
@@ -785,15 +785,17 @@ fn render_figure_html(
     };
 
     let mut html = format!(
-        "  <figure data-chunk-id=\"{}\" data-image-chunk=\"{}\" data-placement=\"{}\"{region}>\n",
+        "  <figure data-chunk-id=\"{}\" data-image-chunk=\"{}\" data-placement=\"{}\"{region}{}>\n",
         entry.chunk_id,
         figure.image_chunk_id,
         figure.placement.as_str(),
+        figure_display_attrs(&figure),
     );
     if let Some(title) = figure.title.as_deref().filter(|s| !s.is_empty()) {
         let _ = writeln!(
             html,
-            "    <p class=\"tes-title\">{}</p>",
+            "    <p class=\"tes-title\"{}>{}</p>",
+            label_align_style(figure.title_align),
             escape_html(title)
         );
     }
@@ -806,12 +808,36 @@ fn render_figure_html(
     if let Some(caption) = figure.caption.as_deref() {
         let _ = writeln!(
             html,
-            "    <figcaption>{}</figcaption>",
+            "    <figcaption{}>{}</figcaption>",
+            label_align_style(figure.caption_align),
             escape_html(caption)
         );
     }
     html.push_str("  </figure>\n");
     Ok(html)
+}
+
+fn figure_display_attrs(figure: &FigureRef) -> String {
+    let mut attrs = String::new();
+    if let Some(align) = figure.title_align {
+        let _ = write!(attrs, " data-title-align=\"{}\"", align.as_str());
+    }
+    if let Some(align) = figure.caption_align {
+        let _ = write!(attrs, " data-caption-align=\"{}\"", align.as_str());
+    }
+    if let Some(scale) = figure.scale_milli {
+        let _ = write!(attrs, " data-scale=\"{}\"", FigureRef::format_scale(scale));
+    }
+    if let Some(crop) = figure.crop {
+        let _ = write!(attrs, " data-crop=\"{}\"", crop.format_fractions());
+    }
+    attrs
+}
+
+fn label_align_style(align: Option<FigureLabelAlign>) -> String {
+    align
+        .map(|align| format!(" style=\"text-align: {}\"", align.as_str()))
+        .unwrap_or_default()
 }
 
 fn render_attachment_html(

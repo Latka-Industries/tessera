@@ -46,8 +46,8 @@ pub use link::{
     is_internal_destination, parse_internal_destination, validate_external_uri,
 };
 pub use media::{
-    AttachmentPayload, FigureRef, ImagePayload, ImagePlacement, base64_decode, base64_encode,
-    normalize_attachment_filename,
+    AttachmentPayload, FigureCrop, FigureLabelAlign, FigureRef, ImagePayload, ImagePlacement,
+    base64_decode, base64_encode, normalize_attachment_filename,
 };
 pub use session::TesWriterSession;
 pub use slide::{SlidePayload, SlideRegion};

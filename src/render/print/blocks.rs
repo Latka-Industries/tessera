@@ -1,8 +1,9 @@
 //! Map text / figure / slide chunks to weave [`PrintBlock`]s.
 
 use ariadnes_weave::{
-    BreakHint, EmAmount as WeaveEm, FigurePlacement, LayoutOp as WeaveLayoutOp,
-    MeasureFrac as WeaveFrac, PlaceSkip as WeavePlaceSkip, PrintBlock, PrintImage, PrintProfileId,
+    BreakHint, EmAmount as WeaveEm, FigureCrop as WeaveCrop, FigurePlacement,
+    LabelAlign as WeaveAlign, LayoutOp as WeaveLayoutOp, MeasureFrac as WeaveFrac,
+    PlaceSkip as WeavePlaceSkip, PrintBlock, PrintImage, PrintProfileId,
     RuleWidth as WeaveRuleWidth, SlideRegionContent, TableRow, TextRun,
     VspaceAmount as WeaveVspace,
 };
@@ -11,7 +12,7 @@ use crate::catalog::chunk::{TextHeader, TextRole};
 use crate::catalog::file::TesFile;
 use crate::catalog::index::{ChunkIndexEntry, ChunkType};
 use crate::catalog::layout::{EmAmount, LayoutOp, MeasureFrac, PlaceSkip, RuleWidth, VspaceAmount};
-use crate::catalog::media::{ImagePayload, ImagePlacement};
+use crate::catalog::media::{FigureCrop, FigureLabelAlign, ImagePayload, ImagePlacement};
 use crate::error::{Result, TesError};
 use crate::io::cite::CiteProj;
 use crate::io::export::{
@@ -161,7 +162,30 @@ pub(crate) fn map_figure(file: &TesFile, entry: &ChunkIndexEntry) -> Result<Prin
         plain_label_runs(figure.caption.as_deref()),
         map_figure_placement(&figure.placement),
         float_dest_id(FloatListKind::Figures, entry.chunk_id),
+    )
+    .with_figure_display(
+        figure.scale_milli,
+        figure.crop.map(weave_crop),
+        figure.title_align.map(weave_label_align),
+        figure.caption_align.map(weave_label_align),
     ))
+}
+
+fn weave_crop(crop: FigureCrop) -> WeaveCrop {
+    WeaveCrop {
+        x: crop.x,
+        y: crop.y,
+        width: crop.width,
+        height: crop.height,
+    }
+}
+
+fn weave_label_align(align: FigureLabelAlign) -> WeaveAlign {
+    match align {
+        FigureLabelAlign::Start => WeaveAlign::Start,
+        FigureLabelAlign::Center => WeaveAlign::Center,
+        FigureLabelAlign::End => WeaveAlign::End,
+    }
 }
 
 /// Optional figure title/caption → zero or one plain [`TextRun`].

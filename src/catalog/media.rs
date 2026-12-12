@@ -2,7 +2,8 @@
 //!
 //! Image bytes live in non-reading-order [`super::ChunkType::Image`] chunks.
 //! Each use in reading order is a [`super::ChunkType::Figure`] JSON payload that
-//! points at an image chunk with alt text, optional caption, and placement.
+//! points at an image chunk with alt text, optional caption, placement, and
+//! optional per-use scale, crop, and title/caption alignment (THI-778 / THI-785).
 //!
 //! Generic [`AttachmentPayload`] chunks (`ChunkType::Attachment`) store opaque
 //! bytes with a safe basename; readers never auto-extract or execute them.
@@ -199,6 +200,172 @@ pub enum ImagePlacement {
     Background,
 }
 
+/// Title or caption alignment for one figure use (THI-778).
+///
+/// `start` / `center` / `end` follow the writing direction. Omitted keeps the
+/// theme default.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum FigureLabelAlign {
+    /// Flush to the start edge of the title or caption band.
+    Start,
+    /// Centered in the band.
+    Center,
+    /// Flush to the end edge of the band.
+    End,
+}
+
+impl FigureLabelAlign {
+    /// Tessprek / HTML name.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Start => "start",
+            Self::Center => "center",
+            Self::End => "end",
+        }
+    }
+
+    /// Parse `start`, `center`, or `end`.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`TesError::InvalidFigure`] for any other name, including `justify`.
+    pub fn parse(name: &str) -> Result<Self> {
+        match name {
+            "start" => Ok(Self::Start),
+            "center" => Ok(Self::Center),
+            "end" => Ok(Self::End),
+            _ => Err(TesError::InvalidFigure {
+                message: format!("align must be start, center, or end (got {name})"),
+            }),
+        }
+    }
+}
+
+/// Crop window on one figure use, in basis points of the source image (THI-785).
+///
+/// `10_000` is a full edge. Origin is the top-left. A full window is stored as
+/// absent. The image bytes stay whole.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct FigureCrop {
+    /// Left edge, `0..=10_000`.
+    pub x: u16,
+    /// Top edge, `0..=10_000`.
+    pub y: u16,
+    /// Width, `1..=10_000`.
+    pub width: u16,
+    /// Height, `1..=10_000`.
+    pub height: u16,
+}
+
+impl FigureCrop {
+    /// One basis point of the source edge (`10_000` = the whole edge).
+    pub const FULL_BPS: u16 = 10_000;
+
+    /// Build from fractions in `0.0..=1.0`.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`TesError::InvalidFigure`] when a fraction is outside `0..=1`,
+    /// the window has no area, or it runs past the source edge.
+    pub fn from_fractions(x: f32, y: f32, width: f32, height: f32) -> Result<Self> {
+        let x = fraction_to_bps(x)?;
+        let y = fraction_to_bps(y)?;
+        let width = fraction_to_bps(width)?;
+        let height = fraction_to_bps(height)?;
+        let crop = Self {
+            x,
+            y,
+            width,
+            height,
+        };
+        crop.check()?;
+        Ok(crop)
+    }
+
+    /// Parse Tessprek `x,y,width,height` fractions.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`TesError::InvalidFigure`] for a malformed list or an invalid window.
+    pub fn parse_fractions(raw: &str) -> Result<Self> {
+        let parts: Vec<&str> = raw.split(',').map(str::trim).collect();
+        if parts.len() != 4 {
+            return Err(TesError::InvalidFigure {
+                message: "crop must be x,y,width,height".into(),
+            });
+        }
+        let mut values = [0.0_f32; 4];
+        for (slot, part) in values.iter_mut().zip(parts) {
+            *slot = part.parse().map_err(|_| TesError::InvalidFigure {
+                message: format!("crop fraction '{part}' is not a number"),
+            })?;
+        }
+        Self::from_fractions(values[0], values[1], values[2], values[3])
+    }
+
+    /// Tessprek `x,y,width,height` with trailing zeros trimmed.
+    #[must_use]
+    pub fn format_fractions(self) -> String {
+        format!(
+            "{},{},{},{}",
+            format_bps(self.x),
+            format_bps(self.y),
+            format_bps(self.width),
+            format_bps(self.height)
+        )
+    }
+
+    /// True when the window covers the whole source.
+    #[must_use]
+    pub fn is_full(self) -> bool {
+        self.x == 0 && self.y == 0 && self.width >= Self::FULL_BPS && self.height >= Self::FULL_BPS
+    }
+
+    fn check(self) -> Result<()> {
+        if self.width == 0 || self.height == 0 {
+            return Err(TesError::InvalidFigure {
+                message: "crop window has no area".into(),
+            });
+        }
+        if u32::from(self.x) + u32::from(self.width) > u32::from(Self::FULL_BPS)
+            || u32::from(self.y) + u32::from(self.height) > u32::from(Self::FULL_BPS)
+        {
+            return Err(TesError::InvalidFigure {
+                message: "crop extends past the image".into(),
+            });
+        }
+        Ok(())
+    }
+}
+
+fn fraction_to_bps(value: f32) -> Result<u16> {
+    if !value.is_finite() || !(0.0..=1.0).contains(&value) {
+        return Err(TesError::InvalidFigure {
+            message: "crop fractions must be between 0 and 1".into(),
+        });
+    }
+    Ok((value * f32::from(FigureCrop::FULL_BPS)).round() as u16)
+}
+
+fn format_bps(bps: u16) -> String {
+    format_fixed(u32::from(bps.min(FigureCrop::FULL_BPS)), 10_000, 4)
+}
+
+fn format_fixed(value: u32, scale: u32, width: usize) -> String {
+    let whole = value / scale;
+    let frac = value % scale;
+    if frac == 0 {
+        return whole.to_string();
+    }
+    let mut text = format!("{whole}.{frac:0width$}");
+    while text.ends_with('0') {
+        text.pop();
+    }
+    text
+}
+
 impl ImagePlacement {
     /// Stable `snake_case` name for HTML `data-placement`.
     #[must_use]
@@ -231,15 +398,66 @@ pub struct FigureRef {
     /// Semantic placement hint for themes.
     #[serde(default)]
     pub placement: ImagePlacement,
+    /// Display scale in thousandths of the fitted size (`1000` = 1).
+    ///
+    /// Accepted range is `50..=4000` (0.05× through 4×). Omitted keeps the theme fit.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub scale_milli: Option<u32>,
+    /// Crop window in basis points of the source. Omitted means the whole image.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub crop: Option<FigureCrop>,
+    /// Alignment of the title band. Omitted keeps the theme default.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub title_align: Option<FigureLabelAlign>,
+    /// Alignment of the caption band. Omitted keeps the theme default.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub caption_align: Option<FigureLabelAlign>,
 }
 
 impl FigureRef {
-    /// Validate alt text and string bounds.
+    /// Fitted display scale (`1` in Tessprek, `1000` here).
+    pub const SCALE_FIT: u32 = 1000;
+    /// Smallest display scale (`0.05`).
+    pub const SCALE_MIN: u32 = 50;
+    /// Largest display scale (`4`).
+    pub const SCALE_MAX: u32 = 4000;
+
+    /// Parse a Tessprek `scale` decimal into thousandths.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`TesError::InvalidFigure`] when the value is not a number or
+    /// falls outside `0.05..=4`.
+    pub fn parse_scale(raw: &str) -> Result<u32> {
+        let value: f32 = raw.parse().map_err(|_| TesError::InvalidFigure {
+            message: format!("scale must be a number (got {raw})"),
+        })?;
+        if !value.is_finite() {
+            return Err(TesError::InvalidFigure {
+                message: "scale must be a number".into(),
+            });
+        }
+        let milli = (value * (Self::SCALE_FIT as f32)).round();
+        if !((Self::SCALE_MIN as f32)..=(Self::SCALE_MAX as f32)).contains(&milli) {
+            return Err(TesError::InvalidFigure {
+                message: "scale must be between 0.05 and 4".into(),
+            });
+        }
+        Ok(milli as u32)
+    }
+
+    /// Tessprek `scale` decimal for a stored thousandths value.
+    #[must_use]
+    pub fn format_scale(milli: u32) -> String {
+        format_fixed(milli, Self::SCALE_FIT, 3)
+    }
+
+    /// Validate alt text, scale, crop, and string bounds.
     ///
     /// # Errors
     ///
     /// Returns [`TesError::InvalidFigure`] if `image_chunk_id`, alt text,
-    /// caption, or region name fails validation.
+    /// caption, region name, scale, or crop fails validation.
     pub fn validate(&self) -> Result<()> {
         if self.image_chunk_id == 0 {
             return Err(TesError::InvalidFigure {
@@ -278,7 +496,25 @@ impl FigureRef {
                 message: "region name must be non-empty and within limits".into(),
             });
         }
+        if let Some(scale) = self.scale_milli
+            && !(Self::SCALE_MIN..=Self::SCALE_MAX).contains(&scale)
+        {
+            return Err(TesError::InvalidFigure {
+                message: "scale must be between 0.05 and 4".into(),
+            });
+        }
+        if let Some(crop) = self.crop {
+            crop.check()?;
+        }
         Ok(())
+    }
+
+    /// Drop a full-image crop so the stored figure stays on the unclipped path.
+    fn without_full_crop(mut self) -> Self {
+        if self.crop.is_some_and(FigureCrop::is_full) {
+            self.crop = None;
+        }
+        self
     }
 
     /// Serialize as UTF-8 JSON.
@@ -288,8 +524,9 @@ impl FigureRef {
     /// Returns validation errors from [`Self::validate`], or [`TesError::Json`]
     /// if serialization fails.
     pub fn to_bytes(&self) -> Result<Vec<u8>> {
-        self.validate()?;
-        Ok(serde_json::to_vec(self)?)
+        let figure = self.clone().without_full_crop();
+        figure.validate()?;
+        Ok(serde_json::to_vec(&figure)?)
     }
 
     /// Parse a figure payload from UTF-8 JSON.
@@ -300,6 +537,7 @@ impl FigureRef {
     /// [`Self::validate`].
     pub fn from_bytes(bytes: &[u8]) -> Result<Self> {
         let figure: Self = serde_json::from_slice(bytes)?;
+        let figure = figure.without_full_crop();
         figure.validate()?;
         Ok(figure)
     }
@@ -676,6 +914,10 @@ mod tests {
             title: None,
             caption: Some("Morning light".into()),
             placement: ImagePlacement::FullWidth,
+            scale_milli: None,
+            crop: None,
+            title_align: None,
+            caption_align: None,
         };
         let bytes = figure.to_bytes().unwrap();
         let back = FigureRef::from_bytes(&bytes).unwrap();
@@ -687,11 +929,59 @@ mod tests {
             title: None,
             caption: None,
             placement: ImagePlacement::Flow,
+            scale_milli: None,
+            crop: None,
+            title_align: None,
+            caption_align: None,
         };
         assert!(matches!(
             bad.to_bytes(),
             Err(TesError::InvalidFigure { .. })
         ));
+    }
+
+    #[test]
+    fn figure_ref_legacy_json_omits_display_fields() {
+        let raw = br#"{"image_chunk_id":3,"alt_text":"Forest trail","caption":"Morning light","placement":"full_width"}"#;
+        let figure = FigureRef::from_bytes(raw).unwrap();
+        assert_eq!(figure.scale_milli, None);
+        assert_eq!(figure.crop, None);
+        assert_eq!(figure.title_align, None);
+        assert_eq!(figure.caption_align, None);
+        let stored = String::from_utf8(figure.to_bytes().unwrap()).unwrap();
+        assert!(!stored.contains("scale_milli"));
+        assert!(!stored.contains("title_align"));
+    }
+
+    #[test]
+    fn figure_ref_scale_and_crop_round_trip() {
+        let crop = FigureCrop::from_fractions(0.25, 0.0, 0.5, 1.0).unwrap();
+        assert_eq!(crop.format_fractions(), "0.25,0,0.5,1");
+        let figure = FigureRef {
+            image_chunk_id: 3,
+            alt_text: "Forest trail".into(),
+            title: Some("Hero".into()),
+            caption: Some("Morning light".into()),
+            placement: ImagePlacement::Flow,
+            scale_milli: Some(FigureRef::parse_scale("0.5").unwrap()),
+            crop: Some(crop),
+            title_align: Some(FigureLabelAlign::Center),
+            caption_align: Some(FigureLabelAlign::End),
+        };
+        assert_eq!(figure.scale_milli, Some(500));
+        let back = FigureRef::from_bytes(&figure.to_bytes().unwrap()).unwrap();
+        assert_eq!(back, figure);
+
+        let full = FigureCrop::from_fractions(0.0, 0.0, 1.0, 1.0).unwrap();
+        let mut cleared = figure.clone();
+        cleared.crop = Some(full);
+        let stored = FigureRef::from_bytes(&cleared.to_bytes().unwrap()).unwrap();
+        assert_eq!(stored.crop, None);
+
+        assert!(FigureRef::parse_scale("0.01").is_err());
+        assert!(FigureCrop::parse_fractions("0,0,0,1").is_err());
+        assert!(FigureCrop::parse_fractions("0.9,0,0.2,1").is_err());
+        assert!(FigureLabelAlign::parse("justify").is_err());
     }
 
     #[test]

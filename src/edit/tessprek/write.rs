@@ -443,6 +443,18 @@ fn write_figure_directive(out: &mut String, figure: &FigureRef) {
     if let Some(caption) = figure.caption.as_deref() {
         parts.push(quoted_attr("caption", caption));
     }
+    if let Some(align) = figure.title_align {
+        parts.push(format!("title_align={}", align.as_str()));
+    }
+    if let Some(align) = figure.caption_align {
+        parts.push(format!("caption_align={}", align.as_str()));
+    }
+    if let Some(scale) = figure.scale_milli {
+        parts.push(format!("scale={}", FigureRef::format_scale(scale)));
+    }
+    if let Some(crop) = figure.crop.filter(|window| !window.is_full()) {
+        parts.push(format!("crop={}", crop.format_fractions()));
+    }
     write_brace_block(out, FIGURE_PREFIX, &parts);
 }
 

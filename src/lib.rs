@@ -58,8 +58,9 @@ mod tests;
 pub mod prelude {
     pub use crate::catalog::{
         AttachmentPayload, ChunkIndexEntry, ChunkIndexHeader, ChunkType, Codec, DocumentCatalog,
-        FigureRef, ImagePayload, ImagePlacement, SlidePayload, SlideRegion, TesFile, TesInfoReport,
-        TesWriterSession, TextAlign, TextHeader, TextRole, read_summary_v0,
+        FigureCrop, FigureLabelAlign, FigureRef, ImagePayload, ImagePlacement, SlidePayload,
+        SlideRegion, TesFile, TesInfoReport, TesWriterSession, TextAlign, TextHeader, TextRole,
+        read_summary_v0,
     };
     pub use crate::edit::{
         EditMediaBag, EditReadReport, EditWriteOptions, EditWriteReport, TesOp, apply_ops,

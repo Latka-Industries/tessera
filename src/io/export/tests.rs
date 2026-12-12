@@ -338,6 +338,10 @@ fn reusable_image_two_figures_and_exports() {
         title: None,
         caption: Some("First use".into()),
         placement: ImagePlacement::Flow,
+        scale_milli: None,
+        crop: None,
+        title_align: None,
+        caption_align: None,
     })
     .unwrap();
     s.add_figure(&FigureRef {
@@ -346,6 +350,10 @@ fn reusable_image_two_figures_and_exports() {
         title: None,
         caption: Some("Second use, full width".into()),
         placement: ImagePlacement::FullWidth,
+        scale_milli: None,
+        crop: None,
+        title_align: None,
+        caption_align: None,
     })
     .unwrap();
     s.commit().unwrap();
