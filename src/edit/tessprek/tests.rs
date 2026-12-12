@@ -3,7 +3,7 @@ use std::collections::BTreeMap;
 use super::*;
 use crate::catalog::TesFile;
 use crate::catalog::chunk::{CitePayload, FloatListSource, TextAlign, TextHeader, TextRole};
-use crate::catalog::media::{FigureRef, ImagePlacement};
+use crate::catalog::media::{FigureCrop, FigureLabelAlign, FigureRef, ImagePlacement};
 use crate::catalog::slide::{SlidePayload, SlideRegion};
 use crate::catalog::{DocumentCatalog, TesWriterSession};
 use crate::edit::ContentBlock;
@@ -429,6 +429,10 @@ fn round_trip_figure_cite_slide_attachment() {
                 title: None,
                 caption: Some("Cap".into()),
                 placement: ImagePlacement::Flow,
+                scale_milli: None,
+                crop: None,
+                title_align: None,
+                caption_align: None,
             },
         },
         ContentBlock::Cite {
@@ -577,6 +581,40 @@ fn decode_skips_rich_media_header() {
 }
 
 #[test]
+fn figure_display_attrs_round_trip() {
+    let figure = FigureRef {
+        image_chunk_id: 9,
+        alt_text: "alt".into(),
+        title: Some("Hero".into()),
+        caption: Some("A still".into()),
+        placement: ImagePlacement::Flow,
+        scale_milli: Some(500),
+        crop: Some(FigureCrop {
+            x: 2500,
+            y: 0,
+            width: 5000,
+            height: 10_000,
+        }),
+        title_align: Some(FigureLabelAlign::Center),
+        caption_align: Some(FigureLabelAlign::End),
+    };
+    let blocks = vec![ContentBlock::Figure {
+        chunk_id: Some(1),
+        figure: figure.clone(),
+    }];
+    let text = encode_content_blocks(&TessprekDocMeta::default(), &blocks, &[], &[]);
+    assert!(text.contains("scale=0.5"), "{text}");
+    assert!(text.contains("crop=0.25,0,0.5,1"), "{text}");
+    assert!(text.contains("title_align=center"), "{text}");
+    assert!(text.contains("caption_align=end"), "{text}");
+    let decoded = decode_tessprek(&text).unwrap();
+    match &decoded[0] {
+        ContentBlock::Figure { figure: back, .. } => assert_eq!(back, &figure),
+        other => panic!("expected figure, got {other:?}"),
+    }
+}
+
+#[test]
 fn encode_media_blank_line_between_payloads() {
     let blocks = vec![
         ContentBlock::Figure {
@@ -587,6 +625,10 @@ fn encode_media_blank_line_between_payloads() {
                 title: None,
                 caption: None,
                 placement: ImagePlacement::Flow,
+                scale_milli: None,
+                crop: None,
+                title_align: None,
+                caption_align: None,
             },
         },
         ContentBlock::Figure {
@@ -597,6 +639,10 @@ fn encode_media_blank_line_between_payloads() {
                 title: None,
                 caption: None,
                 placement: ImagePlacement::Flow,
+                scale_milli: None,
+                crop: None,
+                title_align: None,
+                caption_align: None,
             },
         },
     ];

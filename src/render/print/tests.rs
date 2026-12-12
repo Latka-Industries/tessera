@@ -665,6 +665,10 @@ fn figure_title_and_caption_use_figure_fields() {
             title: Some("Hero".into()),
             caption: Some("A still".into()),
             placement: ImagePlacement::Flow,
+            scale_milli: None,
+            crop: None,
+            title_align: None,
+            caption_align: None,
         })
         .expect("figure");
     let file = open_bytes("fig_title.tes", session.encode_file().unwrap());
@@ -698,6 +702,68 @@ fn figure_title_and_caption_use_figure_fields() {
 }
 
 #[test]
+fn figure_display_fields_reach_print_ir() {
+    use crate::catalog::media::{
+        FigureCrop, FigureLabelAlign, FigureRef, ImagePayload, ImagePlacement,
+    };
+    use crate::fixtures::v0::PNG_1X1;
+    use ariadnes_weave::{FigureCrop as WeaveCrop, LabelAlign};
+
+    let mut session = TesWriterSession::create("fig_display.tes", DocKind::Note);
+    let image_id = session
+        .add_image_chunk(&ImagePayload {
+            media_type: "image/png".into(),
+            width_px: 1,
+            height_px: 1,
+            data: PNG_1X1.to_vec(),
+        })
+        .expect("image");
+    session
+        .add_figure(&FigureRef {
+            image_chunk_id: image_id,
+            alt_text: "alt".into(),
+            title: Some("Hero".into()),
+            caption: Some("A still".into()),
+            placement: ImagePlacement::Flow,
+            scale_milli: Some(500),
+            crop: Some(FigureCrop {
+                x: 2500,
+                y: 0,
+                width: 5000,
+                height: 10_000,
+            }),
+            title_align: Some(FigureLabelAlign::Center),
+            caption_align: Some(FigureLabelAlign::End),
+        })
+        .expect("figure");
+    let file = open_bytes("fig_display.tes", session.encode_file().unwrap());
+    let doc = build_print_document(&file, &PrintBuildOptions::default()).unwrap();
+    match &doc.blocks[0] {
+        PrintBlock::Figure {
+            scale_milli,
+            crop,
+            title_align,
+            caption_align,
+            ..
+        } => {
+            assert_eq!(*scale_milli, Some(500));
+            assert_eq!(
+                *crop,
+                Some(WeaveCrop {
+                    x: 2500,
+                    y: 0,
+                    width: 5000,
+                    height: 10_000,
+                })
+            );
+            assert_eq!(*title_align, Some(LabelAlign::Center));
+            assert_eq!(*caption_align, Some(LabelAlign::End));
+        }
+        other => panic!("expected Figure, got {other:?}"),
+    }
+}
+
+#[test]
 fn lof_and_lot_expand_to_toc_entries() {
     use crate::catalog::chunk::{TableCell, TableData, TableRow};
     use crate::catalog::media::{FigureRef, ImagePayload, ImagePlacement};
@@ -725,6 +791,10 @@ fn lof_and_lot_expand_to_toc_entries() {
             title: Some("Hero".into()),
             caption: Some("A still".into()),
             placement: ImagePlacement::Flow,
+            scale_milli: None,
+            crop: None,
+            title_align: None,
+            caption_align: None,
         })
         .expect("figure");
     let mut table = TextHeader::table(TableData {

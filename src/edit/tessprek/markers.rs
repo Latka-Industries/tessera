@@ -35,6 +35,7 @@ pub const BLOCK_PREFIX: &str = "\\block{";
 /// Legacy alias for [`BLOCK_PREFIX`] — still accepted on read; encode emits `\block{}`.
 pub const TEXT_PREFIX: &str = "\\text{";
 /// Figure directive: `\figure{image=… placement=… alt=…}` (no Markdown body).
+/// Optional `title_align`, `caption_align`, `scale`, and `crop`.
 pub const FIGURE_PREFIX: &str = "\\figure{";
 /// Cite directive: bibliography stub `\cite{label=… [author=…] …}` (attrs only).
 pub const CITE_PREFIX: &str = "\\cite{";
@@ -84,7 +85,18 @@ pub const BLOCK_ATTR_KEYS: &[&str] = &[
 /// Deprecated alias for [`BLOCK_ATTR_KEYS`].
 pub const TEXT_ATTR_KEYS: &[&str] = BLOCK_ATTR_KEYS;
 /// Preferred attribute keys for `\figure{…}`.
-pub const FIGURE_ATTR_KEYS: &[&str] = &["image", "placement", "alt", "region", "title", "caption"];
+pub const FIGURE_ATTR_KEYS: &[&str] = &[
+    "image",
+    "placement",
+    "alt",
+    "region",
+    "title",
+    "caption",
+    "title_align",
+    "caption_align",
+    "scale",
+    "crop",
+];
 /// Preferred attribute keys for bibliography `\cite{…}`.
 pub const CITE_ATTR_KEYS: &[&str] = &[
     "label",

@@ -1,7 +1,7 @@
 use std::collections::BTreeMap;
 
 use crate::catalog::chunk::{CitePayload, FloatListSource, TextAlign, TextHeader, TextRole};
-use crate::catalog::media::FigureRef;
+use crate::catalog::media::{FigureCrop, FigureLabelAlign, FigureRef};
 use crate::catalog::slide::SlidePayload;
 use crate::error::Result;
 
@@ -334,6 +334,10 @@ fn decode_figure_block(
     )?;
     let title = map.get("title").cloned().filter(|s| !s.is_empty());
     let caption = map.get("caption").cloned().filter(|s| !s.is_empty());
+    let title_align = optional_figure_align(map, "title_align", line_no)?;
+    let caption_align = optional_figure_align(map, "caption_align", line_no)?;
+    let scale_milli = optional_figure_scale(map, line_no)?;
+    let crop = optional_figure_crop(map, line_no)?;
     let alt_attr = map.get("alt").cloned().filter(|s| !s.is_empty());
     // Legacy: body `![alt](media:N)` after `\figure{…}` (pre-alt-attr Tessprek).
     let (alt_md, img_from_md) = if body.trim().is_empty() {
@@ -358,8 +362,46 @@ fn decode_figure_block(
             title,
             caption,
             placement,
+            scale_milli,
+            crop,
+            title_align,
+            caption_align,
         },
     })
+}
+
+fn optional_figure_align(
+    map: &BTreeMap<String, String>,
+    key: &str,
+    line_no: usize,
+) -> Result<Option<FigureLabelAlign>> {
+    let Some(raw) = map.get(key).filter(|value| !value.is_empty()) else {
+        return Ok(None);
+    };
+    FigureLabelAlign::parse(raw)
+        .map(Some)
+        .map_err(|err| parse_err(line_no, 1, err.to_string()))
+}
+
+fn optional_figure_scale(map: &BTreeMap<String, String>, line_no: usize) -> Result<Option<u32>> {
+    let Some(raw) = map.get("scale").filter(|value| !value.is_empty()) else {
+        return Ok(None);
+    };
+    FigureRef::parse_scale(raw)
+        .map(Some)
+        .map_err(|err| parse_err(line_no, 1, err.to_string()))
+}
+
+fn optional_figure_crop(
+    map: &BTreeMap<String, String>,
+    line_no: usize,
+) -> Result<Option<FigureCrop>> {
+    let Some(raw) = map.get("crop").filter(|value| !value.is_empty()) else {
+        return Ok(None);
+    };
+    let crop =
+        FigureCrop::parse_fractions(raw).map_err(|err| parse_err(line_no, 1, err.to_string()))?;
+    Ok((!crop.is_full()).then_some(crop))
 }
 
 fn decode_cite_block(map: &BTreeMap<String, String>, line_no: usize) -> Result<ContentBlock> {

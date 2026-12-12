@@ -174,8 +174,15 @@ pub struct ImagePayload {
 pub struct FigureRef {
     pub image_chunk_id: u64,
     pub alt_text: String,
+    pub title: Option<String>,
     pub caption: Option<String>,
     pub placement: ImagePlacement,
+    /// Thousandths of the fitted size (`1000` = 1). Omitted keeps the theme fit.
+    pub scale_milli: Option<u32>,
+    /// Crop window in basis points (`10_000` = a full edge). Omitted means the whole image.
+    pub crop: Option<FigureCrop>,
+    pub title_align: Option<FigureLabelAlign>, // start | center | end
+    pub caption_align: Option<FigureLabelAlign>,
 }
 
 pub enum ImagePlacement {
@@ -191,7 +198,11 @@ pub enum ImagePlacement {
 
 One image payload can be reused with different captions and placement without
 duplicating bytes. Every figure use has a reading-order anchor and alt text.
-Actual width, crop, margins, and responsive behavior come from the theme.
+Optional `scale_milli`, `crop`, `title_align`, and `caption_align` travel with
+that use (THI-778 / THI-785). Image bytes stay whole; native PDF sizes and
+clips them. Tessprek writes `scale=0.5`, `crop=x,y,width,height` as fractions
+from 0 to 1, and `title_align` / `caption_align` as `start`, `center`, or `end`.
+Omitted fields keep the theme defaults, so older files stay valid.
 
 A generic attachment chunk stores media type, safe basename filename, optional
 caption, SHA-256 integrity hash, and inert bytes (`ChunkType::Attachment` = 8).

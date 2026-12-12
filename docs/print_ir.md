@@ -141,6 +141,10 @@ pub enum PrintBlock {
         title: Vec<TextRun>,   // above image; empty = none (weave figure title band)
         caption: Vec<TextRun>, // weave `[caption]` knobs own italic/size/band
         placement: FigurePlacement,
+        scale_milli: Option<u32>,          // 1000 = fitted size (weave ≥ 0.2.19)
+        crop: Option<FigureCrop>,          // basis points; paint clips, bytes stay whole
+        title_align: Option<LabelAlign>,   // start | center | end
+        caption_align: Option<LabelAlign>,
     },
     Math { display: bool, latex: String },
     Slide {
@@ -397,14 +401,14 @@ done
 | `paragraph` / quote / code / list | Matching blocks; optional `text_align` from `TextHeader.align` (THI-398); inline spans → `TextRun` styles |
 | Text chunk `title` | `Paragraph` with `style.strong` (label stand-in; no non-figure title IR) |
 | Text chunk `caption` | `Paragraph` with `style.emphasis` (stand-in; weave `[caption]` is figure-only) |
-| Figure title | `Figure.title` runs (plain; weave title band / `title_text_align`) |
-| Figure caption | `Figure.caption` plain runs; weave `[caption]` knobs (italic/size/band) |
+| Figure title | `Figure.title` runs (plain; weave title band / `title_text_align`). Optional `title_align` overrides the in-band align (THI-778, weave ≥ 0.2.19) |
+| Figure caption | `Figure.caption` plain runs; weave `[caption]` knobs (italic/size/band). Optional `caption_align` overrides the in-band align |
 | Inline `Quote` | `style.emphasis` |
 | Inline `Math` | `style.code` (latex/source visible; true inline math IR still weave gap) |
 | Inline `Underline` | `style.underline` (ariadnes-weave ≥ 0.2.8) |
 | `--chapter N` | Emit only that H1 slice (same rules as export) |
 | Structured table | `Table` (IR mapped; layout quality THI-291) |
-| Figure + image | `Figure` (title + caption + placement; float THI-291) |
+| Figure + image | `Figure` (title + caption + placement; float THI-291). Optional `scale_milli` and `crop` (THI-785, weave ≥ 0.2.19) clip and size the existing PNG or JPEG |
 | Math role / inline math | Display math role → `Math { latex }`. Inline `Math` spans → `style.code` stopgap (THI-349); real inline math runs still open on weave |
 | Slide chunk | `Slide` (IR mapped; richer regions THI-293) |
 | Layout chunk (`place` / `vspace` / `rule`) | `Layout` (D24 / THI-363) — see [decisions.md — D24](decisions.md) |
