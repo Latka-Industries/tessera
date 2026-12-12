@@ -1,7 +1,10 @@
 # Roadmap and phases
 
-**Status:** M0–M11 shipped; crate **0.3.4** (native PDF default from **0.3.0** /
-THI-350; Chromium is `--backend chromium`). **0.3.4** pins weave **0.2.17** —
+**Status:** M0–M11 shipped; crate **0.3.6** (native PDF default from **0.3.0** /
+THI-350; Chromium is `--backend chromium`). **0.3.6** pins weave **0.2.19** —
+per-figure title/caption alignment, display scale, and crop (THI-778 / THI-785).
+**0.3.5** pins weave **0.2.18** and adds a native color overlay (THI-771).
+**0.3.4** pins weave **0.2.17** —
 `[page.setup]` page size / side margins / footer format and align, plus pack
 `weave.css` after `weave.toml`. **0.3.3** dedupes nested `\font`/`\size`
 extract (THI-723). **0.3.2** pins weave **0.2.16** — mid-doc `\size{N}{…}` /
@@ -203,7 +206,7 @@ milestone. See [structure_v1.md](structure_v1.md).
 | --- | --- |
 | Template/theme pack | Manifest, ids/hashes, draft + print CSS |
 | `tes serve` | Loopback live preview; file watch; CSS-only by default |
-| Images | Reusable image payload + `FigureRef`; alt/caption/placement |
+| Images | Reusable image payload + `FigureRef`; alt/title/caption/placement, plus optional scale, crop, and title/caption alignment (THI-778 / THI-785 / **0.3.6**) |
 | Print theme CSS | `@page`, margins, page breaks, accessible HTML input |
 | `tes export --pdf` | Print-ready output from long-form fixture |
 | One render path | Browser preview and PDF use the same semantic HTML + theme |
@@ -297,7 +300,7 @@ freeze. CRDT/live cursors are not part of M10.
 
 ## Next Linear issue batch
 
-1. **Shipped:** native PDF default (THI-350) in **0.3.0**; section `#` wikilinks + `body_size` (THI-439 / THI-435) in **0.3.1**; mid-doc `\size` / `size_milli_pt` (THI-714 / THI-715) in **0.3.2**; nested `\font`/`\size` extract dedupe (THI-723) in **0.3.3**; weave **0.2.17** page setup + `weave.css` in **0.3.4**. Last-page column leftover is THI-417.
+1. **Shipped:** native PDF default (THI-350) in **0.3.0**; section `#` wikilinks + `body_size` (THI-439 / THI-435) in **0.3.1**; mid-doc `\size` / `size_milli_pt` (THI-714 / THI-715) in **0.3.2**; nested `\font`/`\size` extract dedupe (THI-723) in **0.3.3**; weave **0.2.17** page setup + `weave.css` in **0.3.4**; weave **0.2.18** native color overlay (THI-771) in **0.3.5**; weave **0.2.19** per-figure align, scale, and crop (THI-778 / THI-785) in **0.3.6**. Last-page column leftover is THI-417 (parked). Editor hydration of the figure display fields is still Tesscriptor.
 2. **Tesscriptor later:** layout op-list UI (THI-366) when that track resumes.
 3. **optional:** `layout_version` / feature-flag bump when must-understand features land.
 4. **open format / bench:** MIME/magic conformance cases and claim-backed
@@ -314,7 +317,9 @@ freeze. CRDT/live cursors are not part of M10.
    **0.3.1** weave **0.2.15** + section wikilinks / `body_size` (THI-439 / 435);
    **0.3.2** weave **0.2.16** + `\size` / `size_milli_pt` (THI-714 / 715);
    **0.3.3** nested `\font`/`\size` extract dedupe (THI-723);
-   **0.3.4** weave **0.2.17** page setup + pack `weave.css`.
+   **0.3.4** weave **0.2.17** page setup + pack `weave.css`;
+   **0.3.5** weave **0.2.18** native color overlay (THI-771);
+   **0.3.6** weave **0.2.19** per-figure align, scale, and crop (THI-778 / 785).
 
 ---
 

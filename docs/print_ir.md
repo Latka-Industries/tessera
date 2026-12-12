@@ -1,8 +1,13 @@
 # Print IR (`ariadnes-weave`)
 
-**Status (Tessera 0.3.4):** prose print-tree builder + CLI `--backend native`
-default (THI-288 / THI-290 / THI-294 / THI-350). Spec + D21 accepted. Requires
-**`ariadnes-weave` ≥ 0.2.17** (`TextRun.size_milli_pt` for mid-doc `\size` —
+**Status (Tessera 0.3.6):** prose print-tree builder + CLI `--backend native`
+default (THI-288 / THI-290 / THI-294 / THI-350). Spec + D21 accepted. Pins
+**`ariadnes-weave` 0.2.19**. Per-figure `scale_milli`, `crop`, `title_align`,
+and `caption_align` map from `FigureRef` (THI-778 / THI-785); paint clips the
+existing PNG or JPEG. **0.3.5** pins weave **0.2.18** and applies an optional
+`PdfColorOverlay` (background, text, accent) after pack layout (THI-771).
+Requires **`ariadnes-weave` ≥ 0.2.17** for the earlier geometry
+(`TextRun.size_milli_pt` for mid-doc `\size` —
 THI-714 / THI-715; optional `Heading.body_size` for per-section body size —
 THI-435; pack `[page.setup]` margin / per-side margins / `body_pt` /
 `leading_factor` / `page_size` / `footer_inset` / page-number format and align —
@@ -448,4 +453,4 @@ pin path.
 2. Scaffold `ariadnes-weave` (THI-289) — done
 3. Tessera print-tree builder, prose (THI-290) — done (0.2.0)
 4. Pagination + CLI wiring (THI-294) — done (0.2.0); native default (THI-350) — done (0.3.0)
-5. Deterministic fixtures (THI-292) — done in weave; tables/figures/math (THI-291); decks (THI-293); fonts (THI-307/308); host pins via `EmitOptions` (weave 0.2.2 / Tessera 0.2.1); pack `fonts.toml` + `\font` (Tessera 0.2.5 / THI-356); category fonts (Tessera 0.2.6 / THI-360); layout blocks (D24 / THI-362..363); caption/underline bridge (Tessera 0.2.8 / weave 0.2.8 / THI-349); resume row/icon/indent (Tessera 0.2.9 / weave 0.2.9 / THI-324); long-doc toc/columns/chrome/lof (Tessera 0.2.10 / weave 0.2.10 / THI-390..395); per-chunk align + `{heading}` + footnotes (Tessera 0.2.11 / weave 0.2.11 / THI-398 / 409 / 396); in-column mixed blocks (Tessera 0.2.12 / weave 0.2.14 / THI-416); native CLI default (Tessera 0.3.0 / THI-350); section body size + `#` wikilink chunk ids (Tessera 0.3.1 / weave 0.2.15 / THI-435 / THI-439); mid-doc `\size` / `size_milli_pt` (Tessera 0.3.2 / weave 0.2.16 / THI-714 / THI-715); page setup + pack `weave.css` (Tessera 0.3.4 / weave 0.2.17 / THI-763 / THI-767)
+5. Deterministic fixtures (THI-292) — done in weave; tables/figures/math (THI-291); decks (THI-293); fonts (THI-307/308); host pins via `EmitOptions` (weave 0.2.2 / Tessera 0.2.1); pack `fonts.toml` + `\font` (Tessera 0.2.5 / THI-356); category fonts (Tessera 0.2.6 / THI-360); layout blocks (D24 / THI-362..363); caption/underline bridge (Tessera 0.2.8 / weave 0.2.8 / THI-349); resume row/icon/indent (Tessera 0.2.9 / weave 0.2.9 / THI-324); long-doc toc/columns/chrome/lof (Tessera 0.2.10 / weave 0.2.10 / THI-390..395); per-chunk align + `{heading}` + footnotes (Tessera 0.2.11 / weave 0.2.11 / THI-398 / 409 / 396); in-column mixed blocks (Tessera 0.2.12 / weave 0.2.14 / THI-416); native CLI default (Tessera 0.3.0 / THI-350); section body size + `#` wikilink chunk ids (Tessera 0.3.1 / weave 0.2.15 / THI-435 / THI-439); mid-doc `\size` / `size_milli_pt` (Tessera 0.3.2 / weave 0.2.16 / THI-714 / THI-715); page setup + pack `weave.css` (Tessera 0.3.4 / weave 0.2.17 / THI-763 / THI-767); native color overlay (Tessera 0.3.5 / weave 0.2.18 / THI-771); per-figure align, scale, and crop (Tessera 0.3.6 / weave 0.2.19 / THI-778 / THI-785)

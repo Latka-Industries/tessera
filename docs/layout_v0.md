@@ -479,7 +479,7 @@ ships today as optional feature-flagged headers / chunk kinds on
 - tables are structured rows/cells (TSV remains a fallback);
 - code/document language and semantic alignment are explicit;
 - links have internal, external URI, and attachment targets;
-- image bytes are reusable while each `FigureRef` owns alt/caption/placement;
+- image bytes are reusable while each `FigureRef` owns alt, title, caption, placement, and optional scale, crop, and title/caption alignment (THI-778 / THI-785 / **0.3.6**);
 - generic attachments are inert;
 - slides use named template regions, never freeform coordinates;
 - `THST` v1 stores content-addressed logical full revisions (M10).

@@ -20,6 +20,11 @@ IR, and HTML (THI-714 / THI-715). **0.3.3** dedupes coextensive nested
 `\font`/`\size` extract so face+pt round-trips (THI-723). **0.3.4** pins weave
 **0.2.17**: native `[page.setup]` page size / side margins / footer chrome, and
 pack `weave.css` after `weave.toml` (theme `print.css` stays Chromium).
+**0.3.5** pins weave **0.2.18** and adds `PdfColorOverlay` (page background,
+text, and accent) on the native path without rewriting the pack (THI-771).
+**0.3.6** pins weave **0.2.19**. A figure can carry `title_align`,
+`caption_align`, `scale_milli`, and `crop`; PDF export maps them and leaves
+the image bytes whole (THI-778 / THI-785).
 
 This doc sits **between** the wire spec and the user-facing CLI: how bytes become documents, how documents become exports, and what is **not** in the engine (GUI, query stack, Tetration dependency).
 
@@ -111,7 +116,7 @@ The LSP binary (`src/bin/tes_lsp.rs`) is a thin wrapper around `tessera_doc::lsp
 | `io::import` | `--markdown`, `--html` | [decisions](decisions.md) |
 | `io::bib` | BibTeX / CSL-JSON bibliography interchange | [exports.md](exports.md#bibliography) |
 | `vault` | Multi-file link resolve, backlinks, search (scan / Tantivy) | Phase 5 / THI-223 |
-| `render` | Template packs (D23 overlays), `tes serve`, native PDF (default), Chromium PDF, print IR → weave | Phase 7 / 0.2.0; D23 in 0.2.5+; category fonts 0.2.6; master pack + LSP 0.2.7; caption/underline 0.2.8; resume row/icon/indent 0.2.9; long-doc toc/columns/chrome/lof 0.2.10; align/heading/footnotes 0.2.11; 0.2.12 weave 0.2.14 in-column mixed blocks; 0.3.0 native PDF default; 0.3.1 section size + `#` wikilinks; 0.3.2 mid-doc `\size` / `size_milli_pt`; 0.3.3 nested `\font`/`\size` extract dedupe; 0.3.4 weave 0.2.17 page setup + `weave.css` |
+| `render` | Template packs (D23 overlays), `tes serve`, native PDF (default), Chromium PDF, print IR → weave | Phase 7 / 0.2.0; D23 in 0.2.5+; category fonts 0.2.6; master pack + LSP 0.2.7; caption/underline 0.2.8; resume row/icon/indent 0.2.9; long-doc toc/columns/chrome/lof 0.2.10; align/heading/footnotes 0.2.11; 0.2.12 weave 0.2.14 in-column mixed blocks; 0.3.0 native PDF default; 0.3.1 section size + `#` wikilinks; 0.3.2 mid-doc `\size` / `size_milli_pt`; 0.3.3 nested `\font`/`\size` extract dedupe; 0.3.4 weave 0.2.17 page setup + `weave.css`; 0.3.5 weave 0.2.18 color overlay; 0.3.6 weave 0.2.19 per-figure align, scale, and crop |
 | `edit` | Tessera Markdown + typed safe mutation | Layout v1 |
 | `history` | save/log/diff/blame/pending/`merge-file` over THST | M10 |
 | `cli` | Clap surface + command runners for `tes` | [cli.md](cli.md) |

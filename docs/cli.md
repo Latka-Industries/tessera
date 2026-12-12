@@ -138,7 +138,10 @@ tes import --bibtex fixtures/assets/citations/sample.bib refs.tes
 ```
 
 `--pdf` defaults to **native** (0.3.0, THI-350): print IR →
-[`ariadnes-weave`](print_ir.md) (Cargo feature `native-pdf`, crate default).
+[`ariadnes-weave`](print_ir.md) **0.2.19** (Cargo feature `native-pdf`, crate default).
+Per-figure alignment, scale, and crop on a `\figure` are painted by that pin
+(THI-778 / THI-785 / **0.3.6**). A library `PdfColorOverlay` can recolor native
+output without editing the pack (**0.3.5** / THI-771); it is not a CLI flag.
 `--backend chromium` is the HTML + template theme path shared with `tes serve`
 (requires `TES_CHROME` or auto-detect). PDF is a lossy print sink, not an
 editable source. For

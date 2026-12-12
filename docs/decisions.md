@@ -435,7 +435,8 @@ The detailed contract is [structure_v1.md](structure_v1.md). Locked decisions:
    pagination is owned by the print IR / `ariadnes-weave` ([print_ir.md](print_ir.md),
    D21); HTML+CSS themes own browser preview only.
 5. **Media:** image bytes are reusable; each `FigureRef` owns contextual alt,
-   caption, placement, and reading-order position. Generic attachments are
+   title, caption, placement, reading-order position, and optional scale, crop,
+   and title/caption alignment (THI-778 / THI-785). Generic attachments are
    inert.
 6. **References:** stable semantic anchors; numbers generated on export.
    Citation data is structured; BibTeX/CSL are interchange; cite style comes

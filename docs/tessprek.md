@@ -235,11 +235,20 @@ list-item run).
 Legacy `\text{…}` is still accepted on read and rewritten to `\block{…}` on
 encode / `tes format`.
 
-### `\figure{image=N placement=… alt="…" [region="…"] [title="…"] [caption="…"]}`
+### `\figure{image=N placement=… alt="…" [region="…"] [title="…"] [caption="…"] [title_align=…] [caption_align=…] [scale=…] [crop=…]}`
 
 Attrs-only (same shape as `\attach{…}`): `image` points at a `\media{…}` /
 `media:N` payload; `alt` is required. `title` renders above the image; `caption`
 below (as `figcaption`). Multiline brace form is preferred on encode.
+
+Optional display fields travel with this use of the image (THI-778 / THI-785 /
+**0.3.6**). `title_align` and `caption_align` are `start`, `center`, or `end`.
+`scale` is a decimal from `0.05` to `4` (`1` is the fitted size; stored as
+`scale_milli`, where `1000` = 1). `crop` is `x,y,width,height` as fractions
+from 0 to 1, origin at the top-left. Omit any of them and the theme default
+applies. A crop of the whole image is stored as absent. Native PDF sizes and
+clips the existing PNG or JPEG. HTML aligns the title and caption and records
+`data-scale` / `data-crop` on the figure.
 
 Legacy buffers with a following `![alt](media:N)` body are still accepted; the
 Markdown alt/id win if present. New encodes do not emit that line.
