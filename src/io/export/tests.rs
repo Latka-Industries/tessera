@@ -330,6 +330,8 @@ fn reusable_image_two_figures_and_exports() {
             width_px: 100,
             height_px: 100,
             data: jpeg,
+            filename: None,
+            provenance: None,
         })
         .unwrap();
     s.add_figure(&FigureRef {

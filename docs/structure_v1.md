@@ -169,6 +169,10 @@ pub struct ImagePayload {
     pub width_px: u32,
     pub height_px: u32,
     pub data: Vec<u8>,
+    /// Optional human basename; Tessprek `\media{filename=…}` (THI-791).
+    pub filename: Option<String>,
+    /// Optional library / vault provenance for rename fan-out (THI-791).
+    pub provenance: Option<String>,
 }
 
 pub struct FigureRef {
@@ -197,7 +201,9 @@ pub enum ImagePlacement {
 ```
 
 One image payload can be reused with different captions and placement without
-duplicating bytes. Every figure use has a reading-order anchor and alt text.
+duplicating bytes. Optional `filename` / `provenance` ride an identity trailer
+after the image bytes (omitted when unset so older payloads stay identical;
+THI-791). Every figure use has a reading-order anchor and alt text.
 Optional `scale_milli`, `crop`, `title_align`, and `caption_align` travel with
 that use (THI-778 / THI-785). Image bytes stay whole; native PDF sizes and
 clips them. Tessprek writes `scale=0.5`, `crop=x,y,width,height` as fractions

@@ -477,6 +477,8 @@ pub fn encode_figure_sample() -> Vec<u8> {
             width_px: 1,
             height_px: 1,
             data: PNG_1X1.to_vec(),
+            filename: None,
+            provenance: None,
         })
         .expect("image");
     session

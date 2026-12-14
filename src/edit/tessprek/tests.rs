@@ -653,6 +653,8 @@ fn encode_media_blank_line_between_payloads() {
             sha256: Some("aa".into()),
             width_px: Some(1),
             height_px: Some(1),
+            filename: Some("hero.png".into()),
+            provenance: Some("media:stub-1".into()),
         },
         TessprekMediaEntry {
             chunk_id: 4,
@@ -660,12 +662,14 @@ fn encode_media_blank_line_between_payloads() {
             sha256: Some("bb".into()),
             width_px: Some(2),
             height_px: Some(2),
+            filename: None,
+            provenance: None,
         },
     ];
     let text = encode_content_blocks(&TessprekDocMeta::default(), &blocks, &[], &media);
     assert!(
         text.contains(
-            "\\media{\n  id=2\n  media_type=image/png\n  sha256=aa\n  width=1\n  height=1\n\n  id=4\n"
+            "\\media{\n  id=2\n  filename=\"hero.png\"\n  media_type=image/png\n  sha256=aa\n  width=1\n  height=1\n  provenance=\"media:stub-1\"\n\n  id=4\n"
         ),
         "{text}"
     );

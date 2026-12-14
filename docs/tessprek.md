@@ -98,7 +98,7 @@ embedding bytes.
          [doc_kind=note] [title="…"] [language=en] [cite_style_id=…]
          [theme_id=…] [template_id=…] [slug=…]}
 \ids{ID[,ID…]}
-[\media{ id=ID [media_type=…] [sha256=…] [width=N] [height=N] }]
+[\media{ id=ID [filename=…] [media_type=…] [sha256=…] [width=N] [height=N] [provenance=…] }]
 ```
 
 `format` + `version=2` are required. Everything else is optional:
@@ -168,10 +168,12 @@ line; a blank line between payloads when there are several:
 ```text
 \media{
   id=7
+  filename="hero.png"
   media_type=image/png
   sha256=…
   width=1
   height=1
+  provenance="media:stub-1"
 
   id=12
   media_type=image/jpeg
@@ -184,13 +186,16 @@ line; a blank line between payloads when there are several:
 | Key | Notes |
 | --- | --- |
 | `id` | Image chunk id — target of `media:N` / `\figure{image=N}` |
+| `filename` | Optional human basename (like `\attach`; sealed on `ImagePayload`, THI-791) |
 | `media_type` | IANA type from the sealed payload |
 | `sha256` | Hex digest of the image bytes (bytes themselves stay in `.tes`) |
 | `width` / `height` | Intrinsic pixels when known |
+| `provenance` | Optional opaque library / vault key for rename fan-out (THI-791) |
 
 Emitted when the document has figures; ignored on decode (regenerated from the
-`.tes` on `edit-read`). `tes format` preserves declared attrs when open as a
-buffer only. Legacy `\media{7}` / packed one-line entries still skip cleanly.
+`.tes` on `edit-read`, including `filename` / `provenance` when sealed).
+`tes format` preserves declared attrs when open as a buffer only. Legacy
+`\media{7}` / packed one-line entries still skip cleanly.
 
 ### `\block{title="…" caption="…" class="…" lang=… align=… indent=N size=N}`
 
@@ -457,8 +462,8 @@ No body; attachment bytes are never projected into Tessprek (inert — see
    (`format`, `version`, `source-hash`, `doc_id`, `title`, …). Single-line
    headers remain accepted on decode.
 2. Collect the reading-order chunk ids → `\ids{…}`.
-3. Collect figure image payloads → `\media{…}` rows with type/hash/size (omit if
-   none).
+3. Collect figure image payloads → `\media{…}` rows with type/hash/size plus
+   optional `filename` / `provenance` (omit if none).
 4. Per chunk: text → optional `\block{…}` + Markdown via
    `OrderedListNumbering` + `TextHeader::render_markdown_with_links_indexed`
    (contiguous ordered items become `1.` / `2.` / …; nested depths restart;

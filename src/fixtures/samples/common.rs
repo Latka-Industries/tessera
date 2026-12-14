@@ -56,6 +56,8 @@ pub(super) fn add_swatch_image(session: &mut TesWriterSession) -> Result<u64> {
         width_px: PNG_SWATCH_WIDTH,
         height_px: PNG_SWATCH_HEIGHT,
         data: PNG_SWATCH.to_vec(),
+        filename: None,
+        provenance: None,
     })
 }
 

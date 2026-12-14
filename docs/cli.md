@@ -368,6 +368,7 @@ commands for structured chunks. Full grammar: [docs/tessprek.md](tessprek.md).
 \ids{1,2,3}
 \media{
   id=4
+  filename="swatch.png"
   media_type=image/png
   sha256=…
   width=1

@@ -260,19 +260,23 @@ fn normalize_preserves_media_metadata() {
 \\ids{1}\n\
 \\media{\n\
   id=3\n\
+  filename=\"hero.png\"\n\
   media_type=image/png\n\
   sha256=abc123\n\
   width=2\n\
   height=2\n\
+  provenance=\"media:stub-1\"\n\
 }\n\
 \n\
 \\figure{image=3 placement=flow alt=\"alt\"}\n\
 ";
     let out = normalize_tessprek(input).unwrap();
+    assert!(out.contains("  filename=\"hero.png\"\n"), "{out}");
     assert!(out.contains("  media_type=image/png\n"), "{out}");
     assert!(out.contains("  sha256=abc123\n"), "{out}");
     assert!(out.contains("  width=2\n"), "{out}");
     assert!(out.contains("  height=2\n"), "{out}");
+    assert!(out.contains("  provenance=\"media:stub-1\"\n"), "{out}");
 }
 
 #[test]

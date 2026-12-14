@@ -147,7 +147,15 @@ pub const CALLOUT_ATTR_KEYS: &[&str] = &["kind", "title"];
 /// Preferred attribute keys for `\attach{…}`.
 pub const ATTACH_ATTR_KEYS: &[&str] = &["chunk", "filename", "media_type", "sha256", "caption"];
 /// Preferred attribute keys for `\media{…}` header rows.
-pub const MEDIA_ATTR_KEYS: &[&str] = &["id", "media_type", "sha256", "width", "height"];
+pub const MEDIA_ATTR_KEYS: &[&str] = &[
+    "id",
+    "filename",
+    "media_type",
+    "sha256",
+    "width",
+    "height",
+    "provenance",
+];
 
 /// Attribute keys for a Tessprek command kind (`block`, `cite`, `attach`, …).
 #[must_use]

@@ -422,6 +422,8 @@ fn edit_write_with_media_injects_image_and_attachment() {
         width_px: 2,
         height_px: 2,
         data: vec![0x89, 0x50, 0x4e, 0x47],
+        filename: None,
+        provenance: None,
     };
     let att = AttachmentPayload::new(
         "application/pdf",

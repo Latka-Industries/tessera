@@ -26,6 +26,18 @@ pub const IMAGE_MAX_PIXELS: u64 = 50_000_000;
 /// Soft upper bound on MIME / alt / caption string lengths.
 pub const IMAGE_STRING_MAX: usize = 1024;
 
+/// Optional identity trailer after image bytes (THI-791).
+///
+/// Omitted entirely when both fields are `None` so older payloads stay
+/// byte-identical. New writers append `u32 meta_len | UTF-8 JSON`.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+struct ImageIdentityMeta {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    filename: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    provenance: Option<String>,
+}
+
 /// Reusable image bytes (chunk type `2`).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ImagePayload {
@@ -37,6 +49,10 @@ pub struct ImagePayload {
     pub height_px: u32,
     /// Raw image bytes (png/jpeg/…); never executed.
     pub data: Vec<u8>,
+    /// Optional human basename (Tessprek `\media{filename=…}`; THI-791).
+    pub filename: Option<String>,
+    /// Optional library / vault provenance key for rename fan-out (THI-791).
+    pub provenance: Option<String>,
 }
 
 impl ImagePayload {
@@ -85,10 +101,39 @@ impl ImagePayload {
                 ),
             });
         }
+        if let Some(name) = &self.filename {
+            let normalized = normalize_attachment_filename(name).map_err(|err| match err {
+                TesError::InvalidAttachment { message } => TesError::InvalidImage { message },
+                other => other,
+            })?;
+            if normalized != *name {
+                return Err(TesError::InvalidImage {
+                    message: format!(
+                        "filename must be a normalized basename (got '{name}', expected '{normalized}')"
+                    ),
+                });
+            }
+        }
+        if let Some(prov) = &self.provenance {
+            if prov.is_empty() || prov.len() > IMAGE_STRING_MAX {
+                return Err(TesError::InvalidImage {
+                    message: format!(
+                        "provenance must be non-empty and within {IMAGE_STRING_MAX} bytes"
+                    ),
+                });
+            }
+            if prov.chars().any(|c| c.is_control()) {
+                return Err(TesError::InvalidImage {
+                    message: "provenance must not contain control characters".into(),
+                });
+            }
+        }
         Ok(())
     }
 
-    /// Encode: `u32 mime_len | mime | u32 w | u32 h | u64 data_len | data`.
+    /// Encode: `u32 mime_len | mime | u32 w | u32 h | u64 data_len | data`
+    /// plus optional `u32 meta_len | JSON` identity trailer when
+    /// [`Self::filename`] / [`Self::provenance`] are set (THI-791).
     ///
     /// # Errors
     ///
@@ -101,7 +146,17 @@ impl ImagePayload {
             message: "media_type too long for u32".into(),
         })?;
         let data_len = self.data.len() as u64;
-        let mut out = Vec::with_capacity(4 + mime.len() + 16 + self.data.len());
+        let identity = ImageIdentityMeta {
+            filename: self.filename.clone(),
+            provenance: self.provenance.clone(),
+        };
+        let meta_bytes = if identity.filename.is_some() || identity.provenance.is_some() {
+            Some(serde_json::to_vec(&identity)?)
+        } else {
+            None
+        };
+        let meta_extra = meta_bytes.as_ref().map_or(0, |m| 4 + m.len());
+        let mut out = Vec::with_capacity(4 + mime.len() + 16 + self.data.len() + meta_extra);
         let mut len_buf = [0u8; 4];
         {
             let mut w = LeWriter::new(&mut len_buf);
@@ -118,6 +173,18 @@ impl ImagePayload {
         }
         out.extend_from_slice(&dim);
         out.extend_from_slice(&self.data);
+        if let Some(meta) = meta_bytes {
+            let meta_len = u32::try_from(meta.len()).map_err(|_| TesError::InvalidImage {
+                message: "image identity metadata too long for u32".into(),
+            })?;
+            let mut meta_len_buf = [0u8; 4];
+            {
+                let mut w = LeWriter::new(&mut meta_len_buf);
+                w.put_u32(meta_len);
+            }
+            out.extend_from_slice(&meta_len_buf);
+            out.extend_from_slice(&meta);
+        }
         Ok(out)
     }
 
@@ -126,8 +193,8 @@ impl ImagePayload {
     /// # Errors
     ///
     /// Returns [`TesError::BufferTooSmall`] / [`TesError::InvalidUtf8`] for a
-    /// truncated or non-UTF-8 MIME, [`TesError::InvalidImage`] for trailing
-    /// bytes or failed validation.
+    /// truncated or non-UTF-8 MIME, [`TesError::InvalidImage`] for a bad
+    /// identity trailer or failed validation.
     pub fn from_bytes(bytes: &[u8]) -> Result<Self> {
         let mut r = LeReader::require(bytes, "ImagePayload", 4)?;
         let mime_len = r.take_u32() as usize;
@@ -157,19 +224,31 @@ impl ImagePayload {
                 got: data_bytes.len(),
             });
         }
-        if data_bytes.len() != data_len {
-            return Err(TesError::InvalidImage {
-                message: format!(
-                    "trailing bytes after image data: got {}, expected {data_len}",
-                    data_bytes.len()
-                ),
-            });
-        }
+        let data = data_bytes[..data_len].to_vec();
+        let after_data = &data_bytes[data_len..];
+        let (filename, provenance) = if after_data.is_empty() {
+            (None, None)
+        } else {
+            let (meta_bytes, rest) =
+                crate::catalog::chunk::split_u32_prefixed(after_data, "ImagePayload.identity")?;
+            if !rest.is_empty() {
+                return Err(TesError::InvalidImage {
+                    message: format!(
+                        "trailing bytes after image identity metadata: {}",
+                        rest.len()
+                    ),
+                });
+            }
+            let meta: ImageIdentityMeta = serde_json::from_slice(meta_bytes)?;
+            (meta.filename, meta.provenance)
+        };
         let payload = Self {
             media_type,
             width_px,
             height_px,
-            data: data_bytes.to_vec(),
+            data,
+            filename,
+            provenance,
         };
         payload.validate()?;
         Ok(payload)
@@ -900,8 +979,33 @@ mod tests {
             width_px: 2,
             height_px: 2,
             data: vec![1, 2, 3, 4],
+            filename: None,
+            provenance: None,
         };
         let bytes = img.to_bytes().unwrap();
+        let back = ImagePayload::from_bytes(&bytes).unwrap();
+        assert_eq!(back, img);
+    }
+
+    #[test]
+    fn image_payload_identity_trailer_round_trip() {
+        let img = ImagePayload {
+            media_type: "image/png".into(),
+            width_px: 2,
+            height_px: 2,
+            data: vec![1, 2, 3, 4],
+            filename: Some("hero.png".into()),
+            provenance: Some("media:stub-1".into()),
+        };
+        let bytes = img.to_bytes().unwrap();
+        let bare = ImagePayload {
+            filename: None,
+            provenance: None,
+            ..img.clone()
+        }
+        .to_bytes()
+        .unwrap();
+        assert!(bytes.len() > bare.len(), "trailer should extend payload");
         let back = ImagePayload::from_bytes(&bytes).unwrap();
         assert_eq!(back, img);
     }
