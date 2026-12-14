@@ -30,6 +30,7 @@ Terms used consistently across Tessera docs, issues, and code.
 | **Text chunk** | UTF-8 body + JSON header (`role`, `level`, …). |
 | **Inline span** | Validated UTF-8 byte range plus an enum meaning such as strong, underline, math, link, or citation. |
 | **Figure ref** | One contextual use of an image chunk, with alt text, caption, placement, and reading-order position. |
+| **Media identity** | Optional sealed `filename` / `provenance` on an image payload; Tessprek `\media{…}` projects them (THI-791 / **0.3.7**). Rename updates the name, not the bytes. |
 | **Attachment** | Inert generic file bytes plus media type and safe filename. |
 | **Reading order** | Chunks with `chunk_flags & 1`, sorted by `chunk_id`. |
 | **Catalog** | UTF-8 JSON blob: title, `doc_id`, tags, category, section, aliases, slug, timestamps. |
