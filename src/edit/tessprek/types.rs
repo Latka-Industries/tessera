@@ -3,7 +3,7 @@ use std::fmt::Write as _;
 
 use super::brace::take_leading_tessera_header;
 use super::markers;
-use super::util::{kv_attr, parse_attrs};
+use super::util::{kv_attr, parse_attrs, quoted_attr};
 use crate::catalog::document::DocumentCatalog;
 use crate::catalog::media::ImagePayload;
 
@@ -156,6 +156,10 @@ pub struct TessprekMediaEntry {
     pub width_px: Option<u32>,
     /// Intrinsic height in pixels (`None` / omit when unknown).
     pub height_px: Option<u32>,
+    /// Human basename (`filename=`), like `\attach` (THI-791).
+    pub filename: Option<String>,
+    /// Opaque library / vault provenance key for rename fan-out (THI-791).
+    pub provenance: Option<String>,
 }
 
 impl TessprekMediaEntry {
@@ -168,12 +172,17 @@ impl TessprekMediaEntry {
             sha256: Some(image_sha256_hex(&image.data)),
             width_px: (image.width_px > 0).then_some(image.width_px),
             height_px: (image.height_px > 0).then_some(image.height_px),
+            filename: image.filename.clone(),
+            provenance: image.provenance.clone(),
         }
     }
 
     /// One `key=value` per line (same shape as `\figure` / `\attach`).
     pub(super) fn attr_parts(&self) -> Vec<String> {
         let mut parts = vec![format!("id={}", self.chunk_id)];
+        if let Some(name) = self.filename.as_deref().filter(|s| !s.is_empty()) {
+            parts.push(quoted_attr("filename", name));
+        }
         if let Some(mime) = self.media_type.as_deref().filter(|s| !s.is_empty()) {
             parts.push(kv_attr("media_type", mime));
         }
@@ -185,6 +194,9 @@ impl TessprekMediaEntry {
         }
         if let Some(h) = self.height_px {
             parts.push(format!("height={h}"));
+        }
+        if let Some(prov) = self.provenance.as_deref().filter(|s| !s.is_empty()) {
+            parts.push(quoted_attr("provenance", prov));
         }
         parts
     }
@@ -242,6 +254,8 @@ fn media_entry_from_attrs(attrs: &str) -> Option<TessprekMediaEntry> {
         sha256: map.get("sha256").cloned().filter(|s| !s.is_empty()),
         width_px: map.get("width").and_then(|s| s.parse().ok()),
         height_px: map.get("height").and_then(|s| s.parse().ok()),
+        filename: map.get("filename").cloned().filter(|s| !s.is_empty()),
+        provenance: map.get("provenance").cloned().filter(|s| !s.is_empty()),
     })
 }
 

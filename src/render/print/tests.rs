@@ -656,6 +656,8 @@ fn figure_title_and_caption_use_figure_fields() {
             width_px: 1,
             height_px: 1,
             data: PNG_1X1.to_vec(),
+            filename: None,
+            provenance: None,
         })
         .expect("image");
     session
@@ -716,6 +718,8 @@ fn figure_display_fields_reach_print_ir() {
             width_px: 1,
             height_px: 1,
             data: PNG_1X1.to_vec(),
+            filename: None,
+            provenance: None,
         })
         .expect("image");
     session
@@ -782,6 +786,8 @@ fn lof_and_lot_expand_to_toc_entries() {
             width_px: 1,
             height_px: 1,
             data: PNG_1X1.to_vec(),
+            filename: None,
+            provenance: None,
         })
         .expect("image");
     session
