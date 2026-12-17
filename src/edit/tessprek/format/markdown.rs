@@ -270,5 +270,67 @@ pub(super) fn apply_preserved_attrs(
         }
         header.body_size = Some(size);
     }
+    if header.leading_milli.is_none()
+        && let Some(leading) = take_heading_metric(
+            header.role,
+            map,
+            line_no,
+            "leading",
+            800,
+            2400,
+            "thousandths",
+        )?
+    {
+        header.leading_milli = Some(leading);
+    }
+    if header.space_before_pt.is_none()
+        && let Some(before) =
+            take_heading_metric(header.role, map, line_no, "space_before", 0, 96, "points")?
+    {
+        header.space_before_pt = Some(before);
+    }
+    if header.space_after_pt.is_none()
+        && let Some(after) =
+            take_heading_metric(header.role, map, line_no, "space_after", 0, 96, "points")?
+    {
+        header.space_after_pt = Some(after);
+    }
     Ok(())
+}
+
+/// Read one heading-only `\block{}` integer. Absent key → `None`.
+fn take_heading_metric(
+    role: TextRole,
+    map: &BTreeMap<String, String>,
+    line_no: usize,
+    key: &str,
+    min: u16,
+    max: u16,
+    unit: &str,
+) -> Result<Option<u16>> {
+    let Some(raw) = map.get(key) else {
+        return Ok(None);
+    };
+    let value: u16 = raw.parse().map_err(|_| {
+        parse_err(
+            line_no,
+            1,
+            format!("invalid {key}={raw} (expected integer {unit})"),
+        )
+    })?;
+    if !(min..=max).contains(&value) {
+        return Err(parse_err(
+            line_no,
+            1,
+            format!("invalid {key}={value} (expected {min}..={max})"),
+        ));
+    }
+    if role != TextRole::Heading {
+        return Err(parse_err(
+            line_no,
+            1,
+            format!("{key} is only valid on heading"),
+        ));
+    }
+    Ok(Some(value))
 }

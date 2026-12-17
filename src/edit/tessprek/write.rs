@@ -392,6 +392,9 @@ fn write_block_directive(out: &mut String, header: &TextHeader) {
         && header.title.is_none()
         && header.caption.is_none()
         && header.body_size.is_none()
+        && header.leading_milli.is_none()
+        && header.space_before_pt.is_none()
+        && header.space_after_pt.is_none()
     {
         return;
     }
@@ -416,6 +419,15 @@ fn write_block_directive(out: &mut String, header: &TextHeader) {
     }
     if let Some(size) = header.body_size {
         parts.push(format!("size={size}"));
+    }
+    if let Some(leading) = header.leading_milli {
+        parts.push(format!("leading={leading}"));
+    }
+    if let Some(before) = header.space_before_pt {
+        parts.push(format!("space_before={before}"));
+    }
+    if let Some(after) = header.space_after_pt {
+        parts.push(format!("space_after={after}"));
     }
     write_brace_block(out, BLOCK_PREFIX, &parts);
 }

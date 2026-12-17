@@ -152,6 +152,85 @@ fn block_size_on_heading_round_trips() {
 }
 
 #[test]
+fn block_section_spacing_on_heading_round_trips() {
+    let input = "\\block{size=14 leading=1150 space_before=12 space_after=8}\n# Large section\n\nBody text.\n";
+    let out = normalize_tessprek(input).unwrap();
+    assert!(out.contains("leading=1150"), "{out}");
+    assert!(out.contains("space_before=12"), "{out}");
+    assert!(out.contains("space_after=8"), "{out}");
+    let heading = heading_header(&out);
+    assert_eq!(heading.leading_milli, Some(1150));
+    assert_eq!(heading.space_before_pt, Some(12));
+    assert_eq!(heading.space_after_pt, Some(8));
+    assert_eq!(heading.body_size, Some(14));
+}
+
+#[test]
+fn block_section_spacing_subset_and_absent_round_trip() {
+    let leading_only = "\\block{leading=800}\n# Lead\n";
+    let out = normalize_tessprek(leading_only).unwrap();
+    assert!(out.contains("leading=800"), "{out}");
+    assert!(!out.contains("space_before="), "{out}");
+    assert!(!out.contains("space_after="), "{out}");
+    let heading = heading_header(&out);
+    assert_eq!(heading.leading_milli, Some(800));
+    assert_eq!(heading.space_before_pt, None);
+    assert_eq!(heading.space_after_pt, None);
+
+    let absent = "# Plain\n\nBody.\n";
+    let out = normalize_tessprek(absent).unwrap();
+    assert!(!out.contains("leading="), "{out}");
+    assert!(!out.contains("space_before="), "{out}");
+    assert!(!out.contains("space_after="), "{out}");
+    let heading = heading_header(&out);
+    assert_eq!(heading.leading_milli, None);
+    assert_eq!(heading.space_before_pt, None);
+    assert_eq!(heading.space_after_pt, None);
+
+    let edges = "\\block{leading=2400 space_before=0 space_after=96}\n# Edges\n";
+    let out = normalize_tessprek(edges).unwrap();
+    let heading = heading_header(&out);
+    assert_eq!(heading.leading_milli, Some(2400));
+    assert_eq!(heading.space_before_pt, Some(0));
+    assert_eq!(heading.space_after_pt, Some(96));
+}
+
+#[test]
+fn block_section_spacing_rejected_off_heading_and_out_of_range() {
+    for key in ["leading=1150", "space_before=12", "space_after=8"] {
+        let input = format!("\\block{{{key}}}\nNot a heading.\n");
+        let err = normalize_tessprek(&input).unwrap_err();
+        assert!(
+            err.to_string().contains("only valid on heading"),
+            "{key}: {err}"
+        );
+    }
+    for input in [
+        "\\block{leading=799}\n# H\n",
+        "\\block{leading=2401}\n# H\n",
+        "\\block{space_before=97}\n# H\n",
+        "\\block{space_after=97}\n# H\n",
+    ] {
+        assert!(normalize_tessprek(input).is_err(), "{input}");
+    }
+}
+
+fn heading_header(tessprek: &str) -> crate::catalog::chunk::TextHeader {
+    crate::edit::decode_tessprek(tessprek)
+        .unwrap()
+        .into_iter()
+        .find_map(|b| match b {
+            crate::edit::ContentBlock::Text { header, .. }
+                if header.role == crate::catalog::chunk::TextRole::Heading =>
+            {
+                Some(header)
+            }
+            _ => None,
+        })
+        .unwrap_or_else(|| panic!("missing heading in {tessprek}"))
+}
+
+#[test]
 fn block_indent_applies_to_list_run_and_rewrites() {
     let input = "\\block{indent=2}\n- top\n  - nested\n";
     let out = normalize_tessprek(input).unwrap();
