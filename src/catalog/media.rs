@@ -122,7 +122,7 @@ impl ImagePayload {
                     ),
                 });
             }
-            if prov.chars().any(|c| c.is_control()) {
+            if prov.chars().any(char::is_control) {
                 return Err(TesError::InvalidImage {
                     message: "provenance must not contain control characters".into(),
                 });

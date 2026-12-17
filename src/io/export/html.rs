@@ -545,81 +545,7 @@ fn apply_spans_html(
         }
         let inner = work[start..end].to_owned();
         let token = format!("\u{0001}S{i}\u{0001}");
-        let html = match &span.kind {
-            InlineKind::Emphasis | InlineKind::Term => {
-                format!("<em>{}</em>", escape_html(&inner))
-            }
-            InlineKind::Strong => format!("<strong>{}</strong>", escape_html(&inner)),
-            InlineKind::Underline => format!("<u>{}</u>", escape_html(&inner)),
-            InlineKind::Code => format!("<code>{}</code>", escape_html(&inner)),
-            InlineKind::Quote => format!("<q>{}</q>", escape_html(&inner)),
-            InlineKind::Math { tex } => {
-                if let Ok(mathml) = render_latex_mathml(tex, false) {
-                    format!("<span class=\"math-inline\">{mathml}</span>")
-                } else {
-                    format!(
-                        "<code class=\"math-inline math-fallback\">{}</code>",
-                        escape_html(tex)
-                    )
-                }
-            }
-            InlineKind::Link { link_id } => match links.get(*link_id as usize) {
-                Some(entry) => format!(
-                    "<a href=\"{}\">{}</a>",
-                    escape_html(&entry.target.html_href()),
-                    escape_html(&inner)
-                ),
-                None => escape_html(&inner),
-            },
-            InlineKind::Citation { cite_chunk_id } => {
-                let n = cite.map_or(0, |c| c.number(*cite_chunk_id));
-                let marker = cite.map_or_else(
-                    || format_inline_cite(CiteStyle::Numeric, 0, &format!("chunk-{cite_chunk_id}")),
-                    |c| c.marker(*cite_chunk_id),
-                );
-                if n > 0 {
-                    format!(
-                        "<a href=\"#ref-{n}\"><cite>{}</cite></a>",
-                        escape_html(&marker)
-                    )
-                } else {
-                    format!("<cite>{}</cite>", escape_html(&marker))
-                }
-            }
-            InlineKind::Font {
-                font_id,
-                size_milli_pt,
-            } => {
-                let size_style =
-                    size_milli_pt.map(|m| format!(" style=\"font-size: {}pt\"", m / 1000));
-                match (font_id, size_style) {
-                    (Some(id), Some(style)) => format!(
-                        "<span class=\"font\" data-font=\"{}\"{style}>{}</span>",
-                        escape_html(id),
-                        escape_html(&inner)
-                    ),
-                    (Some(id), None) => format!(
-                        "<span class=\"font\" data-font=\"{}\">{}</span>",
-                        escape_html(id),
-                        escape_html(&inner)
-                    ),
-                    (None, Some(style)) => {
-                        format!("<span class=\"font\"{style}>{}</span>", escape_html(&inner))
-                    }
-                    (None, None) => escape_html(&inner),
-                }
-            }
-            InlineKind::Note { kind, body } => {
-                let class = match kind {
-                    crate::catalog::NoteKind::Footnote => "footnote",
-                    crate::catalog::NoteKind::Endnote => "endnote",
-                };
-                format!(
-                    "<sup class=\"{class}\" title=\"{}\"></sup>",
-                    escape_html(body)
-                )
-            }
-        };
+        let html = inline_span_html(&span.kind, &inner, links, cite);
         replacements.push((token.clone(), html));
         work.replace_range(start..end, &token);
     }
@@ -628,6 +554,88 @@ fn apply_spans_html(
         out = out.replace(&token, &html);
     }
     out
+}
+
+fn inline_span_html(
+    kind: &InlineKind,
+    inner: &str,
+    links: &[LinkEntry],
+    cite: Option<CiteProj<'_>>,
+) -> String {
+    match kind {
+        InlineKind::Emphasis | InlineKind::Term => {
+            format!("<em>{}</em>", escape_html(inner))
+        }
+        InlineKind::Strong => format!("<strong>{}</strong>", escape_html(inner)),
+        InlineKind::Underline => format!("<u>{}</u>", escape_html(inner)),
+        InlineKind::Code => format!("<code>{}</code>", escape_html(inner)),
+        InlineKind::Quote => format!("<q>{}</q>", escape_html(inner)),
+        InlineKind::Math { tex } => {
+            if let Ok(mathml) = render_latex_mathml(tex, false) {
+                format!("<span class=\"math-inline\">{mathml}</span>")
+            } else {
+                format!(
+                    "<code class=\"math-inline math-fallback\">{}</code>",
+                    escape_html(tex)
+                )
+            }
+        }
+        InlineKind::Link { link_id } => match links.get(*link_id as usize) {
+            Some(entry) => format!(
+                "<a href=\"{}\">{}</a>",
+                escape_html(&entry.target.html_href()),
+                escape_html(inner)
+            ),
+            None => escape_html(inner),
+        },
+        InlineKind::Citation { cite_chunk_id } => {
+            let n = cite.map_or(0, |c| c.number(*cite_chunk_id));
+            let marker = cite.map_or_else(
+                || format_inline_cite(CiteStyle::Numeric, 0, &format!("chunk-{cite_chunk_id}")),
+                |c| c.marker(*cite_chunk_id),
+            );
+            if n > 0 {
+                format!(
+                    "<a href=\"#ref-{n}\"><cite>{}</cite></a>",
+                    escape_html(&marker)
+                )
+            } else {
+                format!("<cite>{}</cite>", escape_html(&marker))
+            }
+        }
+        InlineKind::Font {
+            font_id,
+            size_milli_pt,
+        } => {
+            let size_style = size_milli_pt.map(|m| format!(" style=\"font-size: {}pt\"", m / 1000));
+            match (font_id, size_style) {
+                (Some(id), Some(style)) => format!(
+                    "<span class=\"font\" data-font=\"{}\"{style}>{}</span>",
+                    escape_html(id),
+                    escape_html(inner)
+                ),
+                (Some(id), None) => format!(
+                    "<span class=\"font\" data-font=\"{}\">{}</span>",
+                    escape_html(id),
+                    escape_html(inner)
+                ),
+                (None, Some(style)) => {
+                    format!("<span class=\"font\"{style}>{}</span>", escape_html(inner))
+                }
+                (None, None) => escape_html(inner),
+            }
+        }
+        InlineKind::Note { kind, body } => {
+            let class = match kind {
+                crate::catalog::NoteKind::Footnote => "footnote",
+                crate::catalog::NoteKind::Endnote => "endnote",
+            };
+            format!(
+                "<sup class=\"{class}\" title=\"{}\"></sup>",
+                escape_html(body)
+            )
+        }
+    }
 }
 
 fn append_cite_html(

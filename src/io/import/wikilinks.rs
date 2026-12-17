@@ -74,10 +74,10 @@ pub fn split_note_section(raw_target: &str) -> (&str, Option<&str>) {
 ///
 /// Section fragments are ignored for resolve — a missing heading is a hard error
 /// at rewrite time, not an unresolved-note soft warning.
-pub fn collect_unresolved_wikilinks(
+pub fn collect_unresolved_wikilinks<S: std::hash::BuildHasher>(
     markdown: &str,
     is_resolved: impl Fn(&str) -> bool,
-    out: &mut std::collections::HashSet<String>,
+    out: &mut std::collections::HashSet<String, S>,
 ) {
     visit_wikilinks(markdown, |span| {
         if !span.target.is_empty() && !is_resolved(span.target) {
@@ -125,14 +125,11 @@ pub fn rewrite_wikilinks(
                     return;
                 }
             };
-            let doc_id = match Uuid::parse_str(&uuid) {
-                Ok(id) => id,
-                Err(_) => {
-                    error = Some(TesError::InvalidDocId {
-                        value: uuid.clone(),
-                    });
-                    return;
-                }
+            let Ok(doc_id) = Uuid::parse_str(&uuid) else {
+                error = Some(TesError::InvalidDocId {
+                    value: uuid.clone(),
+                });
+                return;
             };
             format_internal_destination(doc_id, chunk_id)
         } else {
