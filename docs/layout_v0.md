@@ -292,7 +292,7 @@ Wire layout:
 | `role` | Meaning |
 | --- | --- |
 | `paragraph` | Body text |
-| `heading` | `level` 1–6; optional `body_size` (u16 PDF points, 6..=72) applies from this heading through the next same-or-higher-level heading (THI-435 / **0.3.1**). Optional `leading_milli` (800..=2400 thousandths), `space_before_pt`, and `space_after_pt` (0..=96 points) share that scope (THI-810 / **0.3.8**). Absent → page-setup default. HTML and the **0.2.19** PDF pin ignore the three spacing fields. |
+| `heading` | `level` 1–6; optional `body_size` (u16 PDF points, 6..=72) applies from this heading through the next same-or-higher-level heading (THI-435 / **0.3.1**). Optional `leading_milli` (`u32`, 800..=100000 thousandths; cap 100 in THI-813 / **0.3.9**), `space_before_pt`, and `space_after_pt` (0..=96 points) share that scope (THI-810 / **0.3.8**). Absent → page-setup default. HTML and the **0.2.19** PDF pin ignore the three spacing fields. |
 | `list_item` | `list_kind`: `bullet` \| `ordered` |
 | `blockquote` | Pull quote / block quote |
 | `code_block` | Monospace block; optional `code_lang`; optional `title` / `caption` |

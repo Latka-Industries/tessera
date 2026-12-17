@@ -253,10 +253,10 @@ pub(super) fn apply_preserved_attrs(
 
 /// Heading-only integer on `\block{}`: key, inclusive range, and unit in errors.
 #[derive(Clone, Copy)]
-struct HeadingMetric {
+struct HeadingMetric<T> {
     key: &'static str,
-    min: u16,
-    max: u16,
+    min: T,
+    max: T,
     unit: &'static str,
 }
 
@@ -286,7 +286,7 @@ fn apply_heading_metrics(
         HeadingMetric {
             key: "leading",
             min: 800,
-            max: 2400,
+            max: 100_000,
             unit: "thousandths",
         },
     )?;
@@ -316,20 +316,23 @@ fn apply_heading_metrics(
     )
 }
 
-fn assign_heading_metric(
-    slot: &mut Option<u16>,
+fn assign_heading_metric<T>(
+    slot: &mut Option<T>,
     role: TextRole,
     map: &BTreeMap<String, String>,
     line_no: usize,
-    metric: HeadingMetric,
-) -> Result<()> {
+    metric: HeadingMetric<T>,
+) -> Result<()>
+where
+    T: Copy + PartialOrd + std::fmt::Display + std::str::FromStr,
+{
     if slot.is_some() {
         return Ok(());
     }
     let Some(raw) = map.get(metric.key) else {
         return Ok(());
     };
-    let value: u16 = raw.parse().map_err(|_| {
+    let value: T = raw.parse().map_err(|_| {
         parse_err(
             line_no,
             1,

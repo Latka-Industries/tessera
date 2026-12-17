@@ -187,10 +187,11 @@ fn block_section_spacing_subset_and_absent_round_trip() {
     assert_eq!(heading.space_before_pt, None);
     assert_eq!(heading.space_after_pt, None);
 
-    let edges = "\\block{leading=2400 space_before=0 space_after=96}\n# Edges\n";
+    let edges = "\\block{leading=100000 space_before=0 space_after=96}\n# Edges\n";
     let out = normalize_tessprek(edges).unwrap();
+    assert!(out.contains("leading=100000"), "{out}");
     let heading = heading_header(&out);
-    assert_eq!(heading.leading_milli, Some(2400));
+    assert_eq!(heading.leading_milli, Some(100_000));
     assert_eq!(heading.space_before_pt, Some(0));
     assert_eq!(heading.space_after_pt, Some(96));
 }
@@ -207,12 +208,14 @@ fn block_section_spacing_rejected_off_heading_and_out_of_range() {
     }
     for input in [
         "\\block{leading=799}\n# H\n",
-        "\\block{leading=2401}\n# H\n",
+        "\\block{leading=100001}\n# H\n",
         "\\block{space_before=97}\n# H\n",
         "\\block{space_after=97}\n# H\n",
     ] {
         assert!(normalize_tessprek(input).is_err(), "{input}");
     }
+    let raised = normalize_tessprek("\\block{leading=2401}\n# H\n").unwrap();
+    assert_eq!(heading_header(&raised).leading_milli, Some(2401));
 }
 
 fn heading_header(tessprek: &str) -> crate::catalog::chunk::TextHeader {

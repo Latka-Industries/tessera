@@ -205,11 +205,11 @@ fn heading_section_spacing_round_trips_set_subset_and_absent() {
     assert_eq!(h.space_after_pt, None);
 
     let mut edges = TextHeader::heading(1);
-    edges.leading_milli = Some(2400);
+    edges.leading_milli = Some(100_000);
     edges.space_before_pt = Some(0);
     edges.space_after_pt = Some(96);
     let (h, _) = decode_text_payload(&encode_text_payload(&edges, "Edges").unwrap()).unwrap();
-    assert_eq!(h.leading_milli, Some(2400));
+    assert_eq!(h.leading_milli, Some(100_000));
     assert_eq!(h.space_before_pt, Some(0));
     assert_eq!(h.space_after_pt, Some(96));
 }
@@ -230,6 +230,10 @@ fn heading_section_spacing_rejected_off_heading_and_out_of_range() {
     heading.leading_milli = Some(799);
     assert!(encode_text_payload(&heading, "H").is_err());
     heading.leading_milli = Some(2401);
+    assert!(encode_text_payload(&heading, "H").is_ok());
+    heading.leading_milli = Some(100_000);
+    assert!(encode_text_payload(&heading, "H").is_ok());
+    heading.leading_milli = Some(100_001);
     assert!(encode_text_payload(&heading, "H").is_err());
     heading.leading_milli = None;
     heading.space_before_pt = Some(97);
