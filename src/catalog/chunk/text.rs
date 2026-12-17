@@ -274,12 +274,13 @@ pub struct TextHeader {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub body_size: Option<u16>,
     /// Section line height in thousandths of the section font size when `role`
-    /// is [`TextRole::Heading`]. `1150` is 1.15.
+    /// is [`TextRole::Heading`]. `1150` is 1.15. `100_000` is 100.
     ///
-    /// Same scope as [`Self::body_size`] (THI-810). Absent → page-setup
-    /// `leading_milli`.
+    /// Same scope as [`Self::body_size`] (THI-810). Inclusive range is
+    /// `800..=100_000` (THI-813). `u32` because 100 does not fit in a `u16`.
+    /// Absent → page-setup `leading_milli`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub leading_milli: Option<u16>,
+    pub leading_milli: Option<u32>,
     /// Points before each block in the section when `role` is [`TextRole::Heading`].
     ///
     /// Same scope as [`Self::body_size`] (THI-810). Absent → page-setup
@@ -730,19 +731,16 @@ impl TextHeader {
                 message: format!("body_size {size} must be 6..=72 points"),
             });
         }
-        self.validate_heading_metric("leading_milli", self.leading_milli, 800, 2400)?;
+        self.validate_heading_metric("leading_milli", self.leading_milli, 800, 100_000)?;
         self.validate_heading_metric("space_before_pt", self.space_before_pt, 0, 96)?;
         self.validate_heading_metric("space_after_pt", self.space_after_pt, 0, 96)?;
         Ok(())
     }
 
-    fn validate_heading_metric(
-        &self,
-        name: &str,
-        value: Option<u16>,
-        min: u16,
-        max: u16,
-    ) -> Result<()> {
+    fn validate_heading_metric<T>(&self, name: &str, value: Option<T>, min: T, max: T) -> Result<()>
+    where
+        T: Copy + PartialOrd + std::fmt::Display,
+    {
         let Some(value) = value else {
             return Ok(());
         };

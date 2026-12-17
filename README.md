@@ -8,8 +8,10 @@
 **Open document format (`.tes`)** — mmap-friendly chunked binary for notes, wikis, manuscripts, research, and slides. Structure in the file; themes outside it; exports for humans and models.
 
 **In active development — layout v0 wire may change before a stable v1.**
-Crate **0.3.8** keeps the `ariadnes-weave` **0.2.19** pin and stores optional
-per-section leading and paragraph spacing on a heading (THI-810): Tessprek
+Crate **0.3.9** keeps the `ariadnes-weave` **0.2.19** pin and raises the heading
+leading cap from 2.40 to 100 (`leading_milli` **800..=100000** on a `u32`;
+THI-813). **0.3.8** stores optional per-section leading and paragraph spacing
+on a heading (THI-810): Tessprek
 `\block{leading=… space_before=… space_after=…}` next to `size=`. Absent keeps
 the page-setup default. HTML and native PDF still use that default; paint waits
 on a later weave pin. **0.3.7** added optional `filename` / `provenance` on
@@ -76,7 +78,7 @@ Measure open-format claims (mmap / import / export / vault) with
 
 See `tes --help` and [docs/cli.md](docs/cli.md).
 
-**Release:** push a `v*` tag that matches `Cargo.toml` (e.g. `v0.3.8`).
+**Release:** push a `v*` tag that matches `Cargo.toml` (e.g. `v0.3.9`).
 `.github/workflows/release.yml` publishes a GitHub Release (not a draft) with
 generated notes and `cargo publish --locked` to crates.io. `workflow_dispatch`
 from a branch does not publish. `tes export --pdf` defaults to `--backend native`
