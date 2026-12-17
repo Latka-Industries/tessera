@@ -180,6 +180,66 @@ fn heading_body_size_round_trips() {
 }
 
 #[test]
+fn heading_section_spacing_round_trips_set_subset_and_absent() {
+    let mut full = TextHeader::heading(1);
+    full.leading_milli = Some(1150);
+    full.space_before_pt = Some(12);
+    full.space_after_pt = Some(8);
+    let bytes = encode_text_payload(&full, "Full").unwrap();
+    let (h, _) = decode_text_payload(&bytes).unwrap();
+    assert_eq!(h.leading_milli, Some(1150));
+    assert_eq!(h.space_before_pt, Some(12));
+    assert_eq!(h.space_after_pt, Some(8));
+
+    let mut leading_only = TextHeader::heading(2);
+    leading_only.leading_milli = Some(800);
+    let (h, _) = decode_text_payload(&encode_text_payload(&leading_only, "Lead").unwrap()).unwrap();
+    assert_eq!(h.leading_milli, Some(800));
+    assert_eq!(h.space_before_pt, None);
+    assert_eq!(h.space_after_pt, None);
+
+    let absent = TextHeader::heading(1);
+    let (h, _) = decode_text_payload(&encode_text_payload(&absent, "Plain").unwrap()).unwrap();
+    assert_eq!(h.leading_milli, None);
+    assert_eq!(h.space_before_pt, None);
+    assert_eq!(h.space_after_pt, None);
+
+    let mut edges = TextHeader::heading(1);
+    edges.leading_milli = Some(2400);
+    edges.space_before_pt = Some(0);
+    edges.space_after_pt = Some(96);
+    let (h, _) = decode_text_payload(&encode_text_payload(&edges, "Edges").unwrap()).unwrap();
+    assert_eq!(h.leading_milli, Some(2400));
+    assert_eq!(h.space_before_pt, Some(0));
+    assert_eq!(h.space_after_pt, Some(96));
+}
+
+#[test]
+fn heading_section_spacing_rejected_off_heading_and_out_of_range() {
+    let mut paragraph = TextHeader::paragraph();
+    paragraph.leading_milli = Some(1150);
+    assert!(encode_text_payload(&paragraph, "No").is_err());
+    paragraph.leading_milli = None;
+    paragraph.space_before_pt = Some(12);
+    assert!(encode_text_payload(&paragraph, "No").is_err());
+    paragraph.space_before_pt = None;
+    paragraph.space_after_pt = Some(8);
+    assert!(encode_text_payload(&paragraph, "No").is_err());
+
+    let mut heading = TextHeader::heading(1);
+    heading.leading_milli = Some(799);
+    assert!(encode_text_payload(&heading, "H").is_err());
+    heading.leading_milli = Some(2401);
+    assert!(encode_text_payload(&heading, "H").is_err());
+    heading.leading_milli = None;
+    heading.space_before_pt = Some(97);
+    assert!(encode_text_payload(&heading, "H").is_err());
+    heading.space_before_pt = None;
+    heading.space_after_pt = Some(97);
+    assert!(encode_text_payload(&heading, "H").is_err());
+}
+
+#[test]
 fn spans_math_table_round_trip() {
     let body = "alpha beta";
     let mut header = TextHeader::paragraph();

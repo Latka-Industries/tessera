@@ -273,6 +273,25 @@ pub struct TextHeader {
     /// level (THI-435). Absent → print profile body size.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub body_size: Option<u16>,
+    /// Section line height in thousandths of the section font size when `role`
+    /// is [`TextRole::Heading`]. `1150` is 1.15.
+    ///
+    /// Same scope as [`Self::body_size`] (THI-810). Absent → page-setup
+    /// `leading_milli`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub leading_milli: Option<u16>,
+    /// Points before each block in the section when `role` is [`TextRole::Heading`].
+    ///
+    /// Same scope as [`Self::body_size`] (THI-810). Absent → page-setup
+    /// `space_before_pt`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub space_before_pt: Option<u16>,
+    /// Points after each block in the section when `role` is [`TextRole::Heading`].
+    ///
+    /// Same scope as [`Self::body_size`] (THI-810). Absent → page-setup
+    /// `space_after_pt`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub space_after_pt: Option<u16>,
 }
 
 impl TextHeader {
@@ -304,6 +323,9 @@ impl TextHeader {
             columns_gap: None,
             callout_kind: None,
             body_size: None,
+            leading_milli: None,
+            space_before_pt: None,
+            space_after_pt: None,
         }
     }
 
@@ -477,6 +499,9 @@ impl TextHeader {
             )
             || self.callout_kind.is_some()
             || self.body_size.is_some()
+            || self.leading_milli.is_some()
+            || self.space_before_pt.is_some()
+            || self.space_after_pt.is_some()
     }
 
     /// Effective print band indent level (absent → 0).
@@ -703,6 +728,32 @@ impl TextHeader {
         {
             return Err(TesError::InvalidTextHeader {
                 message: format!("body_size {size} must be 6..=72 points"),
+            });
+        }
+        self.validate_heading_metric("leading_milli", self.leading_milli, 800, 2400)?;
+        self.validate_heading_metric("space_before_pt", self.space_before_pt, 0, 96)?;
+        self.validate_heading_metric("space_after_pt", self.space_after_pt, 0, 96)?;
+        Ok(())
+    }
+
+    fn validate_heading_metric(
+        &self,
+        name: &str,
+        value: Option<u16>,
+        min: u16,
+        max: u16,
+    ) -> Result<()> {
+        let Some(value) = value else {
+            return Ok(());
+        };
+        if self.role != TextRole::Heading {
+            return Err(TesError::InvalidTextHeader {
+                message: format!("{name} is only valid on heading"),
+            });
+        }
+        if !(min..=max).contains(&value) {
+            return Err(TesError::InvalidTextHeader {
+                message: format!("{name} {value} must be {min}..={max}"),
             });
         }
         Ok(())

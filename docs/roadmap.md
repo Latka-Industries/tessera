@@ -1,7 +1,10 @@
 # Roadmap and phases
 
-**Status:** M0–M11 shipped; crate **0.3.7** (native PDF default from **0.3.0** /
-THI-350; Chromium is `--backend chromium`). **0.3.7** adds optional
+**Status:** M0–M11 shipped; crate **0.3.8** (native PDF default from **0.3.0** /
+THI-350; Chromium is `--backend chromium`). **0.3.8** stores optional heading
+leading and paragraph spacing (`leading`, `space_before`, `space_after` on
+`\block{}`; THI-810). The weave pin stays **0.2.19**, so HTML and native PDF
+still use the page-setup default. **0.3.7** adds optional
 `filename` / `provenance` on image payloads and Tessprek `\media{…}` (THI-791).
 **0.3.6** pins weave **0.2.19** — per-figure title/caption alignment, display
 scale, and crop (THI-778 / THI-785). **0.3.5** pins weave **0.2.18** and adds a
@@ -302,7 +305,7 @@ freeze. CRDT/live cursors are not part of M10.
 
 ## Next Linear issue batch
 
-1. **Shipped:** native PDF default (THI-350) in **0.3.0**; section `#` wikilinks + `body_size` (THI-439 / THI-435) in **0.3.1**; mid-doc `\size` / `size_milli_pt` (THI-714 / THI-715) in **0.3.2**; nested `\font`/`\size` extract dedupe (THI-723) in **0.3.3**; weave **0.2.17** page setup + `weave.css` in **0.3.4**; weave **0.2.18** native color overlay (THI-771) in **0.3.5**; weave **0.2.19** per-figure align, scale, and crop (THI-778 / THI-785) in **0.3.6**; `\media{filename=…}` / provenance on image payloads (THI-791) in **0.3.7**. Last-page column leftover is THI-417 (parked). Tesscriptor embed/rename fan-out is THI-792–794 (parent THI-790).
+1. **Shipped:** native PDF default (THI-350) in **0.3.0**; section `#` wikilinks + `body_size` (THI-439 / THI-435) in **0.3.1**; mid-doc `\size` / `size_milli_pt` (THI-714 / THI-715) in **0.3.2**; nested `\font`/`\size` extract dedupe (THI-723) in **0.3.3**; weave **0.2.17** page setup + `weave.css` in **0.3.4**; weave **0.2.18** native color overlay (THI-771) in **0.3.5**; weave **0.2.19** per-figure align, scale, and crop (THI-778 / THI-785) in **0.3.6**; `\media{filename=…}` / provenance on image payloads (THI-791) in **0.3.7**; heading `leading` / `space_before` / `space_after` (THI-810) in **0.3.8**. Last-page column leftover is THI-417 (parked). Tesscriptor embed/rename fan-out is THI-792–794 (parent THI-790).
 2. **Tesscriptor later:** layout op-list UI (THI-366) when that track resumes.
 3. **optional:** `layout_version` / feature-flag bump when must-understand features land.
 4. **open format / bench:** MIME/magic conformance cases and claim-backed
@@ -322,7 +325,8 @@ freeze. CRDT/live cursors are not part of M10.
    **0.3.4** weave **0.2.17** page setup + pack `weave.css`;
    **0.3.5** weave **0.2.18** native color overlay (THI-771);
    **0.3.6** weave **0.2.19** per-figure align, scale, and crop (THI-778 / 785);
-   **0.3.7** `\media{filename=…}` / provenance on image payloads (THI-791).
+   **0.3.7** `\media{filename=…}` / provenance on image payloads (THI-791);
+   **0.3.8** heading `leading` / `space_before` / `space_after` (THI-810; weave pin unchanged).
 
 ---
 

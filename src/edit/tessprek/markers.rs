@@ -81,6 +81,9 @@ pub const BLOCK_ATTR_KEYS: &[&str] = &[
     "indent",
     "code_lang",
     "size",
+    "leading",
+    "space_before",
+    "space_after",
 ];
 /// Deprecated alias for [`BLOCK_ATTR_KEYS`].
 pub const TEXT_ATTR_KEYS: &[&str] = BLOCK_ATTR_KEYS;

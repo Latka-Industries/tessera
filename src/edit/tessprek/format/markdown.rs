@@ -248,27 +248,114 @@ pub(super) fn apply_preserved_attrs(
         }
         header.caption = Some(caption.clone());
     }
-    if header.body_size.is_none()
-        && let Some(raw) = map.get("size")
-    {
-        let size: u16 = raw.parse().map_err(|_| {
-            parse_err(
-                line_no,
-                1,
-                format!("invalid size={raw} (expected integer points)"),
-            )
-        })?;
-        if !(6..=72).contains(&size) {
-            return Err(parse_err(
-                line_no,
-                1,
-                format!("invalid size={size} (expected 6..=72)"),
-            ));
-        }
-        if header.role != TextRole::Heading {
-            return Err(parse_err(line_no, 1, "size is only valid on heading"));
-        }
-        header.body_size = Some(size);
+    apply_heading_metrics(header, map, line_no)
+}
+
+/// Heading-only integer on `\block{}`: key, inclusive range, and unit in errors.
+#[derive(Clone, Copy)]
+struct HeadingMetric {
+    key: &'static str,
+    min: u16,
+    max: u16,
+    unit: &'static str,
+}
+
+fn apply_heading_metrics(
+    header: &mut TextHeader,
+    map: &BTreeMap<String, String>,
+    line_no: usize,
+) -> Result<()> {
+    let role = header.role;
+    assign_heading_metric(
+        &mut header.body_size,
+        role,
+        map,
+        line_no,
+        HeadingMetric {
+            key: "size",
+            min: 6,
+            max: 72,
+            unit: "points",
+        },
+    )?;
+    assign_heading_metric(
+        &mut header.leading_milli,
+        role,
+        map,
+        line_no,
+        HeadingMetric {
+            key: "leading",
+            min: 800,
+            max: 2400,
+            unit: "thousandths",
+        },
+    )?;
+    assign_heading_metric(
+        &mut header.space_before_pt,
+        role,
+        map,
+        line_no,
+        HeadingMetric {
+            key: "space_before",
+            min: 0,
+            max: 96,
+            unit: "points",
+        },
+    )?;
+    assign_heading_metric(
+        &mut header.space_after_pt,
+        role,
+        map,
+        line_no,
+        HeadingMetric {
+            key: "space_after",
+            min: 0,
+            max: 96,
+            unit: "points",
+        },
+    )
+}
+
+fn assign_heading_metric(
+    slot: &mut Option<u16>,
+    role: TextRole,
+    map: &BTreeMap<String, String>,
+    line_no: usize,
+    metric: HeadingMetric,
+) -> Result<()> {
+    if slot.is_some() {
+        return Ok(());
     }
+    let Some(raw) = map.get(metric.key) else {
+        return Ok(());
+    };
+    let value: u16 = raw.parse().map_err(|_| {
+        parse_err(
+            line_no,
+            1,
+            format!(
+                "invalid {}={raw} (expected integer {})",
+                metric.key, metric.unit
+            ),
+        )
+    })?;
+    if !(metric.min..=metric.max).contains(&value) {
+        return Err(parse_err(
+            line_no,
+            1,
+            format!(
+                "invalid {}={value} (expected {}..={})",
+                metric.key, metric.min, metric.max
+            ),
+        ));
+    }
+    if role != TextRole::Heading {
+        return Err(parse_err(
+            line_no,
+            1,
+            format!("{} is only valid on heading", metric.key),
+        ));
+    }
+    *slot = Some(value);
     Ok(())
 }

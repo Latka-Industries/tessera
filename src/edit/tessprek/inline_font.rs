@@ -211,7 +211,7 @@ fn take_font(
         &mut pending[pending_base..],
         start,
         end,
-        &Some(font_id.to_owned()),
+        Some(font_id),
         None,
     );
     // Nested `\font{id}{\size{N}{…}}` already covers this range after inherit;
@@ -288,7 +288,7 @@ fn take_size(
         &mut pending[pending_base..],
         start,
         end,
-        &None,
+        None,
         Some(size_milli_pt),
     );
     // Nested `\size{N}{\font{id}{…}}` already covers this range after inherit;
@@ -347,13 +347,13 @@ fn merge_pending_inherit(
     pending: &mut [PendingFont],
     outer_start: u32,
     outer_end: u32,
-    outer_font_id: &Option<String>,
+    outer_font_id: Option<&str>,
     outer_size: Option<u32>,
 ) {
     for p in pending.iter_mut() {
         if p.start >= outer_start && p.end <= outer_end {
             if p.font_id.is_none() {
-                p.font_id.clone_from(outer_font_id);
+                p.font_id = outer_font_id.map(str::to_owned);
             }
             if p.size_milli_pt.is_none() {
                 p.size_milli_pt = outer_size;

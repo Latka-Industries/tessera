@@ -282,6 +282,9 @@ Wire layout:
   "title": "Listing 1",
   "caption": "Prints hello",
   "body_size": 14,
+  "leading_milli": 1150,
+  "space_before_pt": 12,
+  "space_after_pt": 8,
   "table": { "rows": [{ "cells": [{ "text": "A", "is_header": true }] }] }
 }
 ```
@@ -289,7 +292,7 @@ Wire layout:
 | `role` | Meaning |
 | --- | --- |
 | `paragraph` | Body text |
-| `heading` | `level` 1–6; optional `body_size` (u16 PDF points, 6..=72) applies from this heading through the next same-or-higher-level heading (THI-435 / **0.3.1**) |
+| `heading` | `level` 1–6; optional `body_size` (u16 PDF points, 6..=72) applies from this heading through the next same-or-higher-level heading (THI-435 / **0.3.1**). Optional `leading_milli` (800..=2400 thousandths), `space_before_pt`, and `space_after_pt` (0..=96 points) share that scope (THI-810 / **0.3.8**). Absent → page-setup default. HTML and the **0.2.19** PDF pin ignore the three spacing fields. |
 | `list_item` | `list_kind`: `bullet` \| `ordered` |
 | `blockquote` | Pull quote / block quote |
 | `code_block` | Monospace block; optional `code_lang`; optional `title` / `caption` |
@@ -297,11 +300,13 @@ Wire layout:
 | `math` | Display math; body is LaTeX; optional `title` / `caption` |
 
 Additive optional fields (`spans`, `lang`, `align`, `code_lang`, `title`,
-`caption`, `table`, `body_size`) are layout-v1 text structure on `layout_version = 0`.
+`caption`, `table`, `body_size`, `leading_milli`, `space_before_pt`,
+`space_after_pt`) are layout-v1 text structure on `layout_version = 0`.
 Readers that ignore unknown JSON keys remain compatible; writers that emit these
 fields must validate span bounds and nesting. `title` / `caption` are allowed
 only on `table`, `math`, and `code_block` (max 1024 bytes each; title above,
-caption below). `body_size` is allowed only on `heading`. Catalog may also carry optional BCP-47 `language`.
+caption below). `body_size`, `leading_milli`, `space_before_pt`, and
+`space_after_pt` are allowed only on `heading`. Catalog may also carry optional BCP-47 `language`.
 
 **Default codec:** raw (`codec = 0`); text chunks are **uncompressed UTF-8** unless body &gt; 64 KiB (reference writer may zstd at `codec = 1`).
 
