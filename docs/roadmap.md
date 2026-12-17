@@ -1,11 +1,14 @@
 # Roadmap and phases
 
-**Status:** M0–M11 shipped; crate **0.3.9** (native PDF default from **0.3.0** /
-THI-350; Chromium is `--backend chromium`). **0.3.9** raises the heading
-leading cap from 2.40 to 100 (`800..=100000` thousandths on a `u32`; THI-813).
-**0.3.8** stores optional heading leading and paragraph spacing (`leading`,
-`space_before`, `space_after` on `\block{}`; THI-810). The weave pin stays
-**0.2.19**, so HTML and native PDF still use the page-setup default. **0.3.7** adds optional
+**Status:** M0–M11 shipped; crate **0.3.10** (native PDF default from **0.3.0** /
+THI-350; Chromium is `--backend chromium`). **0.3.10** pins **`ariadnes-weave`
+0.2.21**, allows `leading_milli` / `space_before_pt` / `space_after_pt` on
+`paragraph`, `blockquote`, `list_item`, and `callout` (keeping `body_size`
+heading-only), and forwards section and per-block spacing into Print IR
+(THI-815). **0.3.9** raised the heading leading cap from 2.40 to 100
+(`800..=100000` thousandths on a `u32`; THI-813). **0.3.8** stored optional
+heading leading and paragraph spacing (`leading`, `space_before`, `space_after`
+on `\block{}`; THI-810). **0.3.7** adds optional
 `filename` / `provenance` on image payloads and Tessprek `\media{…}` (THI-791).
 **0.3.6** pins weave **0.2.19** — per-figure title/caption alignment, display
 scale, and crop (THI-778 / THI-785). **0.3.5** pins weave **0.2.18** and adds a

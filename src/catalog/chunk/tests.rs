@@ -215,15 +215,54 @@ fn heading_section_spacing_round_trips_set_subset_and_absent() {
 }
 
 #[test]
-fn heading_section_spacing_rejected_off_heading_and_out_of_range() {
+fn block_spacing_allowed_roles_round_trip() {
+    for role in [
+        TextRole::Paragraph,
+        TextRole::Blockquote,
+        TextRole::ListItem,
+        TextRole::Callout,
+    ] {
+        let mut h = TextHeader::with_role(role);
+        if role == TextRole::ListItem {
+            h.list_kind = Some(crate::catalog::chunk::ListKind::Bullet);
+            h.list_depth = Some(1);
+        }
+        if role == TextRole::Callout {
+            h.callout_kind = Some("note".into());
+        }
+        h.leading_milli = Some(1400);
+        h.space_before_pt = Some(6);
+        h.space_after_pt = Some(10);
+        let bytes = encode_text_payload(&h, "Body").unwrap();
+        let (decoded, _) = decode_text_payload(&bytes).unwrap();
+        assert_eq!(decoded.leading_milli, Some(1400), "{role:?}");
+        assert_eq!(decoded.space_before_pt, Some(6), "{role:?}");
+        assert_eq!(decoded.space_after_pt, Some(10), "{role:?}");
+    }
+}
+
+#[test]
+fn spacing_rejected_on_disallowed_roles_and_out_of_range() {
+    for role in [
+        TextRole::CodeBlock,
+        TextRole::Math,
+        TextRole::Table,
+        TextRole::Toc,
+    ] {
+        let mut h = TextHeader::with_role(role);
+        h.leading_milli = Some(1150);
+        assert!(encode_text_payload(&h, "No").is_err(), "{role:?} leading");
+        h.leading_milli = None;
+        h.space_before_pt = Some(12);
+        assert!(encode_text_payload(&h, "No").is_err(), "{role:?} before");
+        h.space_before_pt = None;
+        h.space_after_pt = Some(8);
+        assert!(encode_text_payload(&h, "No").is_err(), "{role:?} after");
+    }
+
+    // body_size stays heading-only.
     let mut paragraph = TextHeader::paragraph();
-    paragraph.leading_milli = Some(1150);
-    assert!(encode_text_payload(&paragraph, "No").is_err());
-    paragraph.leading_milli = None;
-    paragraph.space_before_pt = Some(12);
-    assert!(encode_text_payload(&paragraph, "No").is_err());
-    paragraph.space_before_pt = None;
-    paragraph.space_after_pt = Some(8);
+    paragraph.body_size = Some(14);
     assert!(encode_text_payload(&paragraph, "No").is_err());
 
     let mut heading = TextHeader::heading(1);
@@ -241,6 +280,18 @@ fn heading_section_spacing_rejected_off_heading_and_out_of_range() {
     heading.space_before_pt = None;
     heading.space_after_pt = Some(97);
     assert!(encode_text_payload(&heading, "H").is_err());
+
+    let mut para = TextHeader::paragraph();
+    para.leading_milli = Some(799);
+    assert!(encode_text_payload(&para, "P").is_err());
+    para.leading_milli = Some(100_001);
+    assert!(encode_text_payload(&para, "P").is_err());
+    para.leading_milli = None;
+    para.space_before_pt = Some(97);
+    assert!(encode_text_payload(&para, "P").is_err());
+    para.space_before_pt = None;
+    para.space_after_pt = Some(97);
+    assert!(encode_text_payload(&para, "P").is_err());
 }
 
 #[test]

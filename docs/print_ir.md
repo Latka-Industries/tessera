@@ -1,8 +1,8 @@
 # Print IR (`ariadnes-weave`)
 
-**Status (Tessera 0.3.6):** prose print-tree builder + CLI `--backend native`
+**Status (Tessera 0.3.10):** prose print-tree builder + CLI `--backend native`
 default (THI-288 / THI-290 / THI-294 / THI-350). Spec + D21 accepted. Pins
-**`ariadnes-weave` 0.2.19**. Per-figure `scale_milli`, `crop`, `title_align`,
+**`ariadnes-weave` 0.2.21**. Per-figure `scale_milli`, `crop`, `title_align`,
 and `caption_align` map from `FigureRef` (THI-778 / THI-785); paint clips the
 existing PNG or JPEG. **0.3.5** pins weave **0.2.18** and applies an optional
 `PdfColorOverlay` (background, text, accent) after pack layout (THI-771).
@@ -36,9 +36,10 @@ THI-414 / THI-412 map `\box{kind=…}` onto one
 `[page.numbers]` / `align_even` (THI-413) overlay via `weave.toml`. THI-435 maps
 heading `TextHeader.body_size` / Tessprek `\block{size=N}` via
 `PrintBlock::heading_dest_sized`. **0.3.8** stores heading `leading_milli`,
-`space_before_pt`, and `space_after_pt` (THI-810) on the text chunk. **0.3.9**
-widens `leading_milli` to `u32` and raises its cap to 100 (THI-813). This pin
-does not copy them onto `PrintBlock::Heading`.
+`space_before_pt`, and `space_after_pt` (THI-810) on the text chunk. **0.3.10** pins weave **0.2.21**, allows `leading_milli`, `space_before_pt`,
+and `space_after_pt` on `paragraph`, `blockquote`, `list_item`, and `callout`
+in addition to `heading` (THI-815), and forwards them via
+`PrintBlock::heading_section` / `PrintBlock::with_spacing` / `PrintBlock::List`.
 Layout quality beyond prose (THI-291+ tables/math/decks; OS fonts THI-311)
 continues in **`ariadnes-weave`** / Tessera under epic THI-256 / THI-316.
 

@@ -116,9 +116,9 @@ dependencies = [
 
 [[package]]
 name = "ariadnes-weave"
-version = "0.2.19"
+version = "0.2.21"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "31c63c9d870f1df444b3ec065ecc6ec89cf7f2aec9ddbe377eb6c8790026cb7c"
+checksum = "aef8ad9224448a22af227caa78f5c156daa479ce231331a58953acadd1e4e0a4"
 dependencies = [
  "image",
  "miniz_oxide 0.8.9",
@@ -489,7 +489,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d045de693cb712d0b22c6a64be5b953f67b3ce00ab5ad3dd5d8b441886ab8e1a"
 dependencies = [
  "quote",
- "syn 3.0.10",
+ "syn 2.0.119",
 ]
 
 [[package]]
@@ -2175,7 +2175,7 @@ dependencies = [
 
 [[package]]
 name = "tessera-doc"
-version = "0.3.9"
+version = "0.3.10"
 dependencies = [
  "anyhow",
  "argus-chunk",

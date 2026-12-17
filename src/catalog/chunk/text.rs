@@ -119,6 +119,15 @@ impl TextRole {
     pub const fn is_float_list(self) -> bool {
         matches!(self, Self::Lof | Self::Lot)
     }
+
+    /// Roles that may carry `leading_milli`, `space_before_pt`, and `space_after_pt` (THI-815).
+    #[must_use]
+    pub const fn allows_spacing(self) -> bool {
+        matches!(
+            self,
+            Self::Heading | Self::Paragraph | Self::Blockquote | Self::ListItem | Self::Callout
+        )
+    }
 }
 
 /// List marker kind for [`TextRole::ListItem`].
@@ -273,23 +282,25 @@ pub struct TextHeader {
     /// level (THI-435). Absent → print profile body size.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub body_size: Option<u16>,
-    /// Section line height in thousandths of the section font size when `role`
-    /// is [`TextRole::Heading`]. `1150` is 1.15. `100_000` is 100.
+    /// Line height in thousandths of the active font size on roles where
+    /// [`TextRole::allows_spacing`] holds (THI-810 / THI-815). `1150` is 1.15;
+    /// `100_000` is 100.
     ///
-    /// Same scope as [`Self::body_size`] (THI-810). Inclusive range is
-    /// `800..=100_000` (THI-813). `u32` because 100 does not fit in a `u16`.
-    /// Absent → page-setup `leading_milli`.
+    /// On [`TextRole::Heading`], applies to the following section (same scope as
+    /// [`Self::body_size`]). On non-heading blocks, applies to that block only.
+    /// Inclusive range is `800..=100_000` (THI-813). `u32` because 100 does not
+    /// fit in a `u16`. Absent → enclosing section or page-setup `leading_milli`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub leading_milli: Option<u32>,
-    /// Points before each block in the section when `role` is [`TextRole::Heading`].
-    ///
-    /// Same scope as [`Self::body_size`] (THI-810). Absent → page-setup
+    /// Points before this block (or before each block in the section when `role`
+    /// is [`TextRole::Heading`]) on roles where [`TextRole::allows_spacing`] holds
+    /// (THI-810 / THI-815). `0..=96`. Absent → enclosing section or page-setup
     /// `space_before_pt`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub space_before_pt: Option<u16>,
-    /// Points after each block in the section when `role` is [`TextRole::Heading`].
-    ///
-    /// Same scope as [`Self::body_size`] (THI-810). Absent → page-setup
+    /// Points after this block (or after each block in the section when `role`
+    /// is [`TextRole::Heading`]) on roles where [`TextRole::allows_spacing`] holds
+    /// (THI-810 / THI-815). `0..=96`. Absent → enclosing section or page-setup
     /// `space_after_pt`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub space_after_pt: Option<u16>,
@@ -731,22 +742,24 @@ impl TextHeader {
                 message: format!("body_size {size} must be 6..=72 points"),
             });
         }
-        self.validate_heading_metric("leading_milli", self.leading_milli, 800, 100_000)?;
-        self.validate_heading_metric("space_before_pt", self.space_before_pt, 0, 96)?;
-        self.validate_heading_metric("space_after_pt", self.space_after_pt, 0, 96)?;
+        self.validate_spacing_metric("leading_milli", self.leading_milli, 800, 100_000)?;
+        self.validate_spacing_metric("space_before_pt", self.space_before_pt, 0, 96)?;
+        self.validate_spacing_metric("space_after_pt", self.space_after_pt, 0, 96)?;
         Ok(())
     }
 
-    fn validate_heading_metric<T>(&self, name: &str, value: Option<T>, min: T, max: T) -> Result<()>
+    fn validate_spacing_metric<T>(&self, name: &str, value: Option<T>, min: T, max: T) -> Result<()>
     where
         T: Copy + PartialOrd + std::fmt::Display,
     {
         let Some(value) = value else {
             return Ok(());
         };
-        if self.role != TextRole::Heading {
+        if !self.role.allows_spacing() {
             return Err(TesError::InvalidTextHeader {
-                message: format!("{name} is only valid on heading"),
+                message: format!(
+                    "{name} is only valid on heading, paragraph, blockquote, list_item, or callout"
+                ),
             });
         }
         if !(min..=max).contains(&value) {

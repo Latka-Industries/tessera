@@ -292,7 +292,7 @@ Wire layout:
 | `role` | Meaning |
 | --- | --- |
 | `paragraph` | Body text |
-| `heading` | `level` 1–6; optional `body_size` (u16 PDF points, 6..=72) applies from this heading through the next same-or-higher-level heading (THI-435 / **0.3.1**). Optional `leading_milli` (`u32`, 800..=100000 thousandths; cap 100 in THI-813 / **0.3.9**), `space_before_pt`, and `space_after_pt` (0..=96 points) share that scope (THI-810 / **0.3.8**). Absent → page-setup default. HTML and the **0.2.19** PDF pin ignore the three spacing fields. |
+| `heading` | `level` 1–6; optional `body_size` (u16 PDF points, 6..=72) applies from this heading through the next same-or-higher-level heading (THI-435 / **0.3.1**). Optional `leading_milli` (`u32`, 800..=100000 thousandths; cap 100 in THI-813 / **0.3.9**), `space_before_pt`, and `space_after_pt` (0..=96 points) share that scope (THI-810 / **0.3.8**). Absent → page-setup default. Native PDF paints them on weave **0.2.21** (**0.3.10**); HTML ignores them. |
 | `list_item` | `list_kind`: `bullet` \| `ordered` |
 | `blockquote` | Pull quote / block quote |
 | `code_block` | Monospace block; optional `code_lang`; optional `title` / `caption` |
@@ -305,8 +305,9 @@ Additive optional fields (`spans`, `lang`, `align`, `code_lang`, `title`,
 Readers that ignore unknown JSON keys remain compatible; writers that emit these
 fields must validate span bounds and nesting. `title` / `caption` are allowed
 only on `table`, `math`, and `code_block` (max 1024 bytes each; title above,
-caption below). `body_size`, `leading_milli`, `space_before_pt`, and
-`space_after_pt` are allowed only on `heading`. Catalog may also carry optional BCP-47 `language`.
+caption below). `body_size` is allowed only on `heading`. `leading_milli`, `space_before_pt`,
+and `space_after_pt` are allowed on `heading`, `paragraph`, `blockquote`,
+`list_item`, and `callout` (**0.3.10** / THI-815). Catalog may also carry optional BCP-47 `language`.
 
 **Default codec:** raw (`codec = 0`); text chunks are **uncompressed UTF-8** unless body &gt; 64 KiB (reference writer may zstd at `codec = 1`).
 

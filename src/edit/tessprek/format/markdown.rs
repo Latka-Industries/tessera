@@ -248,80 +248,85 @@ pub(super) fn apply_preserved_attrs(
         }
         header.caption = Some(caption.clone());
     }
-    apply_heading_metrics(header, map, line_no)
+    apply_block_metrics(header, map, line_no)
 }
 
-/// Heading-only integer on `\block{}`: key, inclusive range, and unit in errors.
+/// Integer metric on `\block{}`: key, inclusive range, role scope, and unit in errors.
 #[derive(Clone, Copy)]
-struct HeadingMetric<T> {
+struct BlockMetric<T> {
     key: &'static str,
     min: T,
     max: T,
     unit: &'static str,
+    heading_only: bool,
 }
 
-fn apply_heading_metrics(
+fn apply_block_metrics(
     header: &mut TextHeader,
     map: &BTreeMap<String, String>,
     line_no: usize,
 ) -> Result<()> {
     let role = header.role;
-    assign_heading_metric(
+    assign_block_metric(
         &mut header.body_size,
         role,
         map,
         line_no,
-        HeadingMetric {
+        BlockMetric {
             key: "size",
             min: 6,
             max: 72,
             unit: "points",
+            heading_only: true,
         },
     )?;
-    assign_heading_metric(
+    assign_block_metric(
         &mut header.leading_milli,
         role,
         map,
         line_no,
-        HeadingMetric {
+        BlockMetric {
             key: "leading",
             min: 800,
             max: 100_000,
             unit: "thousandths",
+            heading_only: false,
         },
     )?;
-    assign_heading_metric(
+    assign_block_metric(
         &mut header.space_before_pt,
         role,
         map,
         line_no,
-        HeadingMetric {
+        BlockMetric {
             key: "space_before",
             min: 0,
             max: 96,
             unit: "points",
+            heading_only: false,
         },
     )?;
-    assign_heading_metric(
+    assign_block_metric(
         &mut header.space_after_pt,
         role,
         map,
         line_no,
-        HeadingMetric {
+        BlockMetric {
             key: "space_after",
             min: 0,
             max: 96,
             unit: "points",
+            heading_only: false,
         },
     )
 }
 
-fn assign_heading_metric<T>(
+fn assign_block_metric<T>(
     slot: &mut Option<T>,
     role: TextRole,
     map: &BTreeMap<String, String>,
     line_no: usize,
-    metric: HeadingMetric<T>,
+    metric: BlockMetric<T>,
 ) -> Result<()>
 where
     T: Copy + PartialOrd + std::fmt::Display + std::str::FromStr,
@@ -352,11 +357,21 @@ where
             ),
         ));
     }
-    if role != TextRole::Heading {
+    if metric.heading_only && role != TextRole::Heading {
         return Err(parse_err(
             line_no,
             1,
             format!("{} is only valid on heading", metric.key),
+        ));
+    }
+    if !metric.heading_only && !role.allows_spacing() {
+        return Err(parse_err(
+            line_no,
+            1,
+            format!(
+                "{} is only valid on heading, paragraph, blockquote, list_item, or callout",
+                metric.key
+            ),
         ));
     }
     *slot = Some(value);
