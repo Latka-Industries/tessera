@@ -35,7 +35,9 @@ THI-414 / THI-412 map `\box{kind=…}` onto one
 `PrintBlock::Callout` (kind is IR-only). Pack `[body].line_numbers` (THI-415) and
 `[page.numbers]` / `align_even` (THI-413) overlay via `weave.toml`. THI-435 maps
 heading `TextHeader.body_size` / Tessprek `\block{size=N}` via
-`PrintBlock::heading_dest_sized`.
+`PrintBlock::heading_dest_sized`. **0.3.8** stores heading `leading_milli`,
+`space_before_pt`, and `space_after_pt` (THI-810) on the text chunk. This pin
+does not copy them onto `PrintBlock::Heading`.
 Layout quality beyond prose (THI-291+ tables/math/decks; OS fonts THI-311)
 continues in **`ariadnes-weave`** / Tessera under epic THI-256 / THI-316.
 

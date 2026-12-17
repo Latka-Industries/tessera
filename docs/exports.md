@@ -319,6 +319,9 @@ Native PDF with weave **0.2.15+** paints per-chunk `align`, `{heading}`
 chrome, and `\footnote` / `\endnote` (THI-398 / 409 / 396), keeps headings /
 `\box` / display math / tables **in** `\columns` (THI-416; figures still span),
 and honors optional heading `body_size` for per-section body type (THI-435).
+**0.3.8** also stores heading `leading_milli`, `space_before_pt`, and
+`space_after_pt` (THI-810). This weave **0.2.19** pin does not paint them;
+HTML export ignores them. Both keep the page-setup default.
 Weave **0.2.19** / Tessera **0.3.6** paints per-figure `title_align`,
 `caption_align`, `scale_milli`, and `crop` from the figure chunk (THI-778 /
 THI-785). The embedded PNG or JPEG stays whole. A library `PdfColorOverlay`
