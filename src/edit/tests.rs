@@ -44,21 +44,25 @@ fn apply_json(path: &Path, ops_json: &str, dry_run: bool) -> EditWriteReport {
     .unwrap()
 }
 
-#[allow(clippy::too_many_arguments)]
-fn assert_meta(
-    aliases: &[String],
-    slug: &Option<String>,
-    category: &Option<String>,
-    section: &Option<String>,
-    want_aliases: &[&str],
-    want_slug: Option<&str>,
-    want_category: Option<&str>,
-    want_section: Option<&str>,
-) {
-    assert_eq!(aliases, want_aliases);
-    assert_eq!(slug.as_deref(), want_slug);
-    assert_eq!(category.as_deref(), want_category);
-    assert_eq!(section.as_deref(), want_section);
+struct MetaFields<'a> {
+    aliases: &'a [String],
+    slug: &'a Option<String>,
+    category: &'a Option<String>,
+    section: &'a Option<String>,
+}
+
+struct MetaExpect<'a> {
+    aliases: &'a [&'a str],
+    slug: Option<&'a str>,
+    category: Option<&'a str>,
+    section: Option<&'a str>,
+}
+
+fn assert_meta(got: MetaFields<'_>, want: MetaExpect<'_>) {
+    assert_eq!(got.aliases, want.aliases);
+    assert_eq!(got.slug.as_deref(), want.slug);
+    assert_eq!(got.category.as_deref(), want.category);
+    assert_eq!(got.section.as_deref(), want.section);
 }
 
 fn sample_cite_doc(dir: &Path, name: &str, title: &str, body: &str, cite: CitePayload) -> PathBuf {
@@ -316,14 +320,18 @@ fn apply_ops_catalog_aliases_slug_category_round_trip() {
     let file = TesFile::open(&path).unwrap();
     let cat = file.catalog().unwrap();
     assert_meta(
-        &cat.aliases,
-        &cat.slug,
-        &cat.category,
-        &cat.section,
-        &["American Fiction", "Percival"],
-        Some("Erasure"),
-        Some("Literature"),
-        Some("Books/Authors"),
+        MetaFields {
+            aliases: &cat.aliases,
+            slug: &cat.slug,
+            category: &cat.category,
+            section: &cat.section,
+        },
+        MetaExpect {
+            aliases: &["American Fiction", "Percival"],
+            slug: Some("Erasure"),
+            category: Some("Literature"),
+            section: Some("Books/Authors"),
+        },
     );
 
     crate::vault::rebuild_vault_index(vault).unwrap();
@@ -334,14 +342,18 @@ fn apply_ops_catalog_aliases_slug_category_round_trip() {
         .find(|e| e.doc_id == cat.doc_id)
         .expect("note in vault.tes");
     assert_meta(
-        &entry.aliases,
-        &entry.slug,
-        &entry.category,
-        &entry.section,
-        &["American Fiction", "Percival"],
-        Some("Erasure"),
-        Some("Literature"),
-        Some("Books/Authors"),
+        MetaFields {
+            aliases: &entry.aliases,
+            slug: &entry.slug,
+            category: &entry.category,
+            section: &entry.section,
+        },
+        MetaExpect {
+            aliases: &["American Fiction", "Percival"],
+            slug: Some("Erasure"),
+            category: Some("Literature"),
+            section: Some("Books/Authors"),
+        },
     );
 }
 
@@ -518,14 +530,18 @@ fn apply_ops_catalog_clear_fields_dry_run_unchanged() {
     assert!(!report.replaced);
     let cat = TesFile::open(&path).unwrap().catalog().unwrap().clone();
     assert_meta(
-        &cat.aliases,
-        &cat.slug,
-        &cat.category,
-        &cat.section,
-        &["Keep"],
-        Some("keep-slug"),
-        Some("KeepCat"),
-        Some("Keep/Sec"),
+        MetaFields {
+            aliases: &cat.aliases,
+            slug: &cat.slug,
+            category: &cat.category,
+            section: &cat.section,
+        },
+        MetaExpect {
+            aliases: &["Keep"],
+            slug: Some("keep-slug"),
+            category: Some("KeepCat"),
+            section: Some("Keep/Sec"),
+        },
     );
     assert_eq!(cat.tags, vec!["KeepTag"]);
 }

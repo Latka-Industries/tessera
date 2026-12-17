@@ -203,18 +203,18 @@ fn map_entries(
 
     for entry in entries {
         match entry.chunk_type {
-            ChunkType::Text => push_text_entry(
+            ChunkType::Text => push_text_entry(PushTextEntry {
                 file,
                 entry,
                 profile,
                 cite,
-                &headings,
-                &figures,
-                &tables,
-                &mut blocks,
-                &mut list_buf,
-                &mut columns,
-            )?,
+                headings: &headings,
+                figures: &figures,
+                tables: &tables,
+                blocks: &mut blocks,
+                list_buf: &mut list_buf,
+                columns: &mut columns,
+            })?,
             ChunkType::Figure => {
                 flush_list(columns_sink(&mut blocks, &mut columns), &mut list_buf);
                 push_block(&mut blocks, &mut columns, map_figure(file, entry)?);
@@ -245,19 +245,32 @@ fn map_entries(
     Ok(blocks)
 }
 
-#[allow(clippy::too_many_arguments)]
-fn push_text_entry(
-    file: &TesFile,
-    entry: &ChunkIndexEntry,
-    profile: &PrintProfileId,
-    cite: CiteProj<'_>,
-    headings: &[crate::render::toc::TocHeading],
-    figures: &[crate::render::floats::FloatCandidate],
-    tables: &[crate::render::floats::FloatCandidate],
-    blocks: &mut Vec<PrintBlock>,
-    list_buf: &mut Vec<PendingListItem>,
-    columns: &mut Option<OpenColumns>,
-) -> Result<()> {
+struct PushTextEntry<'a> {
+    file: &'a TesFile,
+    entry: &'a ChunkIndexEntry,
+    profile: &'a PrintProfileId,
+    cite: CiteProj<'a>,
+    headings: &'a [crate::render::toc::TocHeading],
+    figures: &'a [crate::render::floats::FloatCandidate],
+    tables: &'a [crate::render::floats::FloatCandidate],
+    blocks: &'a mut Vec<PrintBlock>,
+    list_buf: &'a mut Vec<PendingListItem>,
+    columns: &'a mut Option<OpenColumns>,
+}
+
+fn push_text_entry(args: PushTextEntry<'_>) -> Result<()> {
+    let PushTextEntry {
+        file,
+        entry,
+        profile,
+        cite,
+        headings,
+        figures,
+        tables,
+        blocks,
+        list_buf,
+        columns,
+    } = args;
     let (header, body) = decode_text_entry(file, entry)?;
     if header.role == TextRole::Columns {
         flush_list(columns_sink(blocks, columns), list_buf);

@@ -78,14 +78,16 @@ fn write_encoded_block(
             i,
             block,
             blocks,
-            header,
-            body,
-            pending_links,
-            pending_cites,
-            pending_fonts,
-            pending_notes,
-            links,
-            cite_keys,
+            &EncodedText {
+                header,
+                body,
+                pending_links,
+                pending_cites,
+                pending_fonts,
+                pending_notes,
+                links,
+                cite_keys,
+            },
             ordered,
         ),
         other => {
@@ -95,22 +97,26 @@ fn write_encoded_block(
     }
 }
 
-#[allow(clippy::too_many_arguments)]
+struct EncodedText<'a> {
+    header: &'a TextHeader,
+    body: &'a str,
+    pending_links: &'a [OutboundLink],
+    pending_cites: &'a [PendingCite],
+    pending_fonts: &'a [PendingFont],
+    pending_notes: &'a [PendingNote],
+    links: &'a [LinkEntry],
+    cite_keys: &'a BTreeMap<u64, String>,
+}
+
 fn write_encoded_text(
     out: &mut String,
     i: usize,
     block: &ContentBlock,
     blocks: &[ContentBlock],
-    header: &TextHeader,
-    body: &str,
-    pending_links: &[OutboundLink],
-    pending_cites: &[PendingCite],
-    pending_fonts: &[PendingFont],
-    pending_notes: &[PendingNote],
-    links: &[LinkEntry],
-    cite_keys: &BTreeMap<u64, String>,
+    text: &EncodedText<'_>,
     ordered: &mut OrderedListNumbering,
 ) {
+    let header = text.header;
     if header.role.is_list_nav() || matches!(header.role, TextRole::Columns | TextRole::ColumnsEnd)
     {
         let _ = writeln!(out, "{}", header.render_markdown(""));
@@ -127,20 +133,7 @@ fn write_encoded_text(
     if header.role != TextRole::Callout {
         write_block_directive(out, &attr_header);
     }
-    out.push_str(
-        render_text_body(
-            header,
-            body,
-            pending_links,
-            pending_cites,
-            pending_fonts,
-            pending_notes,
-            links,
-            cite_keys,
-            ordered_index,
-        )
-        .trim_end(),
-    );
+    out.push_str(render_text_body(text, ordered_index).trim_end());
     // Tight lists: consecutive list items share a single newline
     // (CommonMark). Blank line separates other blocks / list runs.
     let next = blocks.get(i + 1);
@@ -288,20 +281,19 @@ fn write_media(out: &mut String, blocks: &[ContentBlock], media: &[TessprekMedia
     let _ = writeln!(out, "{BRACE_SUFFIX}");
 }
 
-#[allow(clippy::too_many_arguments)]
-fn render_text_body(
-    header: &TextHeader,
-    body: &str,
-    pending_links: &[OutboundLink],
-    pending_cites: &[PendingCite],
-    pending_fonts: &[PendingFont],
-    pending_notes: &[PendingNote],
-    links: &[LinkEntry],
-    cite_keys: &std::collections::BTreeMap<u64, String>,
-    ordered_index: Option<u32>,
-) -> String {
-    let mut header = header.clone();
-    let mut body = body.to_owned();
+fn render_text_body(text: &EncodedText<'_>, ordered_index: Option<u32>) -> String {
+    let EncodedText {
+        header,
+        body,
+        pending_links,
+        pending_cites,
+        pending_fonts,
+        pending_notes,
+        links,
+        cite_keys,
+    } = *text;
+    let mut header = (*header).clone();
+    let mut body = (*body).to_owned();
 
     // Prefer sealed Citation spans; else project pending_cites from Tessprek parse.
     if header
