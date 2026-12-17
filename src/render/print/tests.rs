@@ -978,6 +978,7 @@ fn theorem_and_callout_map_to_same_print_callout() {
                 callout_kind,
                 title,
                 body,
+                ..
             } => {
                 let title_joined: String = title.iter().map(|r| r.text.as_str()).collect();
                 let body_joined: String = body.iter().map(|r| r.text.as_str()).collect();
@@ -1020,4 +1021,92 @@ fn article_bands_maps_callouts_and_columns() {
             .any(|b| matches!(b, PrintBlock::Columns { count: 2, .. })),
         "expected a 2-column region"
     );
+}
+
+#[test]
+fn spacing_fields_forward_to_print_ir_and_emit_pdf() {
+    let mut session = TesWriterSession::create("spacing.tes", DocKind::Note);
+    let mut h = TextHeader::heading(1);
+    h.body_size = Some(13);
+    h.leading_milli = Some(100_000);
+    h.space_before_pt = Some(10);
+    h.space_after_pt = Some(4);
+    session.add_text_chunk(&h, "Sec").unwrap();
+
+    let mut p = TextHeader::paragraph();
+    p.leading_milli = Some(1650);
+    p.space_before_pt = Some(0);
+    p.space_after_pt = Some(12);
+    session.add_text_chunk(&p, "Para").unwrap();
+
+    let mut q = TextHeader::with_role(crate::catalog::chunk::TextRole::Blockquote);
+    q.leading_milli = Some(1250);
+    q.space_before_pt = Some(5);
+    q.space_after_pt = Some(7);
+    session.add_text_chunk(&q, "Quote").unwrap();
+
+    let mut li = TextHeader::with_role(crate::catalog::chunk::TextRole::ListItem);
+    li.list_kind = Some(crate::catalog::chunk::ListKind::Bullet);
+    li.list_depth = Some(1);
+    li.leading_milli = Some(1300);
+    li.space_before_pt = Some(2);
+    li.space_after_pt = Some(6);
+    session.add_text_chunk(&li, "Item").unwrap();
+
+    let mut c = TextHeader::callout("note", None);
+    c.leading_milli = Some(1400);
+    c.space_before_pt = Some(3);
+    c.space_after_pt = Some(9);
+    session.add_text_chunk(&c, "Aside").unwrap();
+
+    let file = open_bytes("spacing.tes", session.encode_file().unwrap());
+    let doc = build_print_document(&file, &PrintBuildOptions::default()).unwrap();
+    assert!(matches!(
+        doc.blocks[0],
+        PrintBlock::Heading {
+            body_size: Some(13),
+            leading_milli: Some(100_000),
+            space_before_pt: Some(10),
+            space_after_pt: Some(4),
+            ..
+        }
+    ));
+    assert!(matches!(
+        doc.blocks[1],
+        PrintBlock::Paragraph {
+            leading_milli: Some(1650),
+            space_before_pt: Some(0),
+            space_after_pt: Some(12),
+            ..
+        }
+    ));
+    assert!(matches!(
+        doc.blocks[2],
+        PrintBlock::Quote {
+            leading_milli: Some(1250),
+            space_before_pt: Some(5),
+            space_after_pt: Some(7),
+            ..
+        }
+    ));
+    assert!(matches!(
+        doc.blocks[3],
+        PrintBlock::List {
+            leading_milli: Some(1300),
+            space_before_pt: Some(2),
+            space_after_pt: Some(6),
+            ..
+        }
+    ));
+    assert!(matches!(
+        doc.blocks[4],
+        PrintBlock::Callout {
+            leading_milli: Some(1400),
+            space_before_pt: Some(3),
+            space_after_pt: Some(9),
+            ..
+        }
+    ));
+    let pdf = ariadnes_weave::emit_pdf(&doc).unwrap();
+    assert!(pdf.starts_with(b"%PDF-"));
 }

@@ -1,8 +1,8 @@
 //! Map text / figure / slide chunks to weave [`PrintBlock`]s.
 
 use ariadnes_weave::{
-    BreakHint, EmAmount as WeaveEm, FigureCrop as WeaveCrop, FigurePlacement,
-    LabelAlign as WeaveAlign, LayoutOp as WeaveLayoutOp, MeasureFrac as WeaveFrac,
+    BlockSpacing, BreakHint, EmAmount as WeaveEm, FigureCrop as WeaveCrop, FigurePlacement,
+    HeadingSection, LabelAlign as WeaveAlign, LayoutOp as WeaveLayoutOp, MeasureFrac as WeaveFrac,
     PlaceSkip as WeavePlaceSkip, PrintBlock, PrintImage, PrintProfileId,
     RuleWidth as WeaveRuleWidth, SlideRegionContent, TableRow, TextRun,
     VspaceAmount as WeaveVspace,
@@ -23,6 +23,14 @@ use super::heading_dest_id;
 use super::runs::{body_to_runs, cell_to_runs};
 use crate::render::floats::{FloatListKind, float_dest_id};
 
+fn block_spacing(header: &TextHeader) -> BlockSpacing {
+    BlockSpacing {
+        leading_milli: header.leading_milli,
+        space_before_pt: header.space_before_pt,
+        space_after_pt: header.space_after_pt,
+    }
+}
+
 pub(crate) fn map_text_block(
     chunk_id: u64,
     header: &TextHeader,
@@ -35,12 +43,17 @@ pub(crate) fn map_text_block(
     match header.role {
         TextRole::Heading => {
             let level = u8::try_from(header.level.unwrap_or(1).clamp(1, 6)).unwrap_or(1);
-            PrintBlock::heading_dest_sized(
+            PrintBlock::heading_section(
                 level,
                 runs(),
                 heading_break(level, profile),
-                heading_dest_id(chunk_id),
-                header.body_size,
+                Some(heading_dest_id(chunk_id)),
+                HeadingSection {
+                    body_size: header.body_size,
+                    leading_milli: header.leading_milli,
+                    space_before_pt: header.space_before_pt,
+                    space_after_pt: header.space_after_pt,
+                },
             )
         }
         // ListItem: isolated items should have been coalesced; paragraph fallback.
@@ -55,9 +68,11 @@ pub(crate) fn map_text_block(
             runs(),
             header.indent_or_default(),
             super::map_text_align(header.align),
-        ),
+        )
+        .with_spacing(block_spacing(header)),
         TextRole::Blockquote => {
             PrintBlock::quote_align(runs(), super::map_text_align(header.align))
+                .with_spacing(block_spacing(header))
         }
         TextRole::CodeBlock => PrintBlock::Code {
             lang: header.code_lang.clone(),
@@ -73,7 +88,8 @@ pub(crate) fn map_text_block(
             header.callout_kind.clone().unwrap_or_else(|| "note".into()),
             vec![TextRun::plain(header.callout_band_title())],
             runs(),
-        ),
+        )
+        .with_spacing(block_spacing(header)),
     }
 }
 

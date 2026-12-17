@@ -29,9 +29,10 @@ the image bytes whole (THI-778 / THI-785). **0.3.7** seals optional
 Tessprek `\media{…}` (THI-791). **0.3.8** stores optional heading
 `leading_milli`, `space_before_pt`, and `space_after_pt` (THI-810). **0.3.9**
 raises the leading cap from 2.40 to 100 (`800..=100000` thousandths on a
-`u32`; THI-813). Tessprek keys are `leading`, `space_before`, and
-`space_after` on `\block{}` beside `size=`. Same scope as `body_size`. Absent
-keeps the page-setup default. HTML and this weave pin do not paint them.
+`u32`; THI-813). **0.3.10** allows those three spacing keys on `paragraph`,
+`blockquote`, `list_item`, and `callout` (keeping `body_size` heading-only) and
+pins weave **0.2.21** to paint section and per-block spacing in native PDF
+(THI-815); HTML ignores them.
 
 This doc sits **between** the wire spec and the user-facing CLI: how bytes become documents, how documents become exports, and what is **not** in the engine (GUI, query stack, Tetration dependency).
 

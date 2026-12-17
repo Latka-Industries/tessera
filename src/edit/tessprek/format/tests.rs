@@ -197,20 +197,49 @@ fn block_section_spacing_subset_and_absent_round_trip() {
 }
 
 #[test]
-fn block_section_spacing_rejected_off_heading_and_out_of_range() {
+fn block_spacing_on_paragraph_and_quote_round_trips() {
+    let para_in = "\\block{leading=1350 space_before=6 space_after=14}\nA spaced paragraph.\n";
+    let para_out = normalize_tessprek(para_in).unwrap();
+    assert!(para_out.contains("leading=1350"), "{para_out}");
+    assert!(para_out.contains("space_before=6"), "{para_out}");
+    assert!(para_out.contains("space_after=14"), "{para_out}");
+    let para = first_header(&para_out, crate::catalog::chunk::TextRole::Paragraph);
+    assert_eq!(para.leading_milli, Some(1350));
+    assert_eq!(para.space_before_pt, Some(6));
+    assert_eq!(para.space_after_pt, Some(14));
+
+    let quote_in = "\\block{leading=1200 space_before=0 space_after=8}\n> Quoted line.\n";
+    let quote_out = normalize_tessprek(quote_in).unwrap();
+    assert!(quote_out.contains("leading=1200"), "{quote_out}");
+    assert!(quote_out.contains("space_before=0"), "{quote_out}");
+    assert!(quote_out.contains("space_after=8"), "{quote_out}");
+    let quote = first_header(&quote_out, crate::catalog::chunk::TextRole::Blockquote);
+    assert_eq!(quote.leading_milli, Some(1200));
+    assert_eq!(quote.space_before_pt, Some(0));
+    assert_eq!(quote.space_after_pt, Some(8));
+}
+
+#[test]
+fn block_spacing_rejected_on_disallowed_roles_and_out_of_range() {
+    let size_err = normalize_tessprek("\\block{size=14}\nNot a heading.\n").unwrap_err();
+    assert!(
+        size_err.to_string().contains("only valid on heading"),
+        "{size_err}"
+    );
     for key in ["leading=1150", "space_before=12", "space_after=8"] {
-        let input = format!("\\block{{{key}}}\nNot a heading.\n");
+        let input = format!("\\block{{{key}}}\n```rust\nlet x = 1;\n```\n");
         let err = normalize_tessprek(&input).unwrap_err();
-        assert!(
-            err.to_string().contains("only valid on heading"),
-            "{key}: {err}"
-        );
+        assert!(err.to_string().contains("only valid on"), "{key}: {err}");
     }
     for input in [
         "\\block{leading=799}\n# H\n",
         "\\block{leading=100001}\n# H\n",
         "\\block{space_before=97}\n# H\n",
         "\\block{space_after=97}\n# H\n",
+        "\\block{leading=799}\nP\n",
+        "\\block{leading=100001}\nP\n",
+        "\\block{space_before=97}\nP\n",
+        "\\block{space_after=97}\nP\n",
     ] {
         assert!(normalize_tessprek(input).is_err(), "{input}");
     }
@@ -218,19 +247,22 @@ fn block_section_spacing_rejected_off_heading_and_out_of_range() {
     assert_eq!(heading_header(&raised).leading_milli, Some(2401));
 }
 
-fn heading_header(tessprek: &str) -> crate::catalog::chunk::TextHeader {
+fn first_header(
+    tessprek: &str,
+    target: crate::catalog::chunk::TextRole,
+) -> crate::catalog::chunk::TextHeader {
     crate::edit::decode_tessprek(tessprek)
         .unwrap()
         .into_iter()
         .find_map(|b| match b {
-            crate::edit::ContentBlock::Text { header, .. }
-                if header.role == crate::catalog::chunk::TextRole::Heading =>
-            {
-                Some(header)
-            }
+            crate::edit::ContentBlock::Text { header, .. } if header.role == target => Some(header),
             _ => None,
         })
-        .unwrap_or_else(|| panic!("missing heading in {tessprek}"))
+        .unwrap_or_else(|| panic!("missing {target:?} in {tessprek}"))
+}
+
+fn heading_header(tessprek: &str) -> crate::catalog::chunk::TextHeader {
+    first_header(tessprek, crate::catalog::chunk::TextRole::Heading)
 }
 
 #[test]

@@ -227,15 +227,17 @@ fn main() {}
   `Heading.body_size` so the section body (this heading through the next
   same-or-higher-level heading) lays out at that size. Absent → profile body
   size (THI-435 / **0.3.1**, weave **0.2.15**).
-- `leading=N`, `space_before=N`, and `space_after=N` are valid **only on
-  headings**, alone or with `size=` (THI-810 / **0.3.8**). `leading` is
-  thousandths of the section font size (`1150` = 1.15, **800..=100000**;
-  cap raised to 100 in **0.3.9** / THI-813). `100000` does not fit in a
-  `u16`, so `leading_milli` is a `u32`.
-  `space_before` and `space_after` are points before and after each block in
-  the section (**0..=96**). Any subset may be set. Absent keeps the page-setup
-  value. HTML ignores them. Native PDF on the **0.2.19** pin does not paint
-  them yet. `gap=tight` / `gap=airy` is unchanged.
+- `leading=N`, `space_before=N`, and `space_after=N` are valid on `heading`,
+  `paragraph`, `blockquote`, `list_item`, and `callout` (THI-810 / **0.3.8**,
+  expanded to non-heading blocks in **0.3.10** / THI-815; `size=` stays
+  heading-only). `leading` is thousandths of the active font size
+  (`1150` = 1.15, **800..=100000**; cap raised to 100 in **0.3.9** / THI-813).
+  `100000` does not fit in a `u16`, so `leading_milli` is a `u32`.
+  `space_before` and `space_after` are points before and after the block (or
+  each block in the section on a heading; **0..=96**). Any subset may be set.
+  Absent keeps the enclosing section or page-setup value. Native PDF paints
+  them on weave **0.2.21**; HTML ignores them. `gap=tight` / `gap=airy` is
+  unchanged.
 
 Also accepted: `class`, `lang`, `align` (`start` / `center` / `end` / `justify`).
 Print maps `align` onto weave per-block `text_align` (`start→left`, `end→right`);

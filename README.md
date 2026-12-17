@@ -8,13 +8,16 @@
 **Open document format (`.tes`)** — mmap-friendly chunked binary for notes, wikis, manuscripts, research, and slides. Structure in the file; themes outside it; exports for humans and models.
 
 **In active development — layout v0 wire may change before a stable v1.**
-Crate **0.3.9** keeps the `ariadnes-weave` **0.2.19** pin and raises the heading
-leading cap from 2.40 to 100 (`leading_milli` **800..=100000** on a `u32`;
-THI-813). **0.3.8** stores optional per-section leading and paragraph spacing
-on a heading (THI-810): Tessprek
-`\block{leading=… space_before=… space_after=…}` next to `size=`. Absent keeps
-the page-setup default. HTML and native PDF still use that default; paint waits
-on a later weave pin. **0.3.7** added optional `filename` / `provenance` on
+Crate **0.3.10** pins **`ariadnes-weave` 0.2.21**, allows `leading_milli`,
+`space_before_pt`, and `space_after_pt` on `paragraph`, `blockquote`,
+`list_item`, and `callout` (in addition to `heading`; `body_size` stays
+heading-only), and forwards both section and per-block spacing into native PDF
+Print IR (THI-815). **0.3.9** raised the heading leading cap from 2.40 to 100
+(`leading_milli` **800..=100000** on a `u32`; THI-813). **0.3.8** stored
+optional per-section leading and paragraph spacing on a heading (THI-810):
+Tessprek `\block{leading=… space_before=… space_after=…}` next to `size=`.
+Absent keeps the enclosing section or page-setup default. HTML ignores these
+three fields. **0.3.7** added optional `filename` / `provenance` on
 sealed image payloads and Tessprek `\media{…}` (THI-791), so Account Media
 rename can update the human name without touching bytes. **0.3.6** added
 per-figure title/caption alignment, display scale, and

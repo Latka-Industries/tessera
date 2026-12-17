@@ -13,6 +13,9 @@ pub(crate) struct PendingListItem {
     kind: ListKind,
     indent: u32,
     align: Option<WeaveAlign>,
+    leading_milli: Option<u32>,
+    space_before_pt: Option<u16>,
+    space_after_pt: Option<u16>,
     runs: Vec<TextRun>,
     notes: Vec<PrintBlock>,
 }
@@ -39,6 +42,9 @@ pub(crate) fn push_list_item(
         kind,
         indent: header.indent_or_default(),
         align: super::map_text_align(header.align),
+        leading_milli: header.leading_milli,
+        space_before_pt: header.space_before_pt,
+        space_after_pt: header.space_after_pt,
         runs: body_to_runs(body, &header.spans, Some(cite), links, chunk_id),
         notes: super::runs::collect_print_notes(chunk_id, &header.spans),
     });
@@ -64,6 +70,9 @@ fn coalesce_list(items: &[PendingListItem]) -> PrintBlock {
         items: nest_list_items(items, min_depth, indent),
         indent,
         text_align,
+        leading_milli: items.iter().find_map(|i| i.leading_milli),
+        space_before_pt: items.iter().find_map(|i| i.space_before_pt),
+        space_after_pt: items.iter().find_map(|i| i.space_after_pt),
     }
 }
 
@@ -116,11 +125,15 @@ fn child_lists(items: &[PendingListItem], depth: u32, band_indent: u32) -> Vec<P
             end += 1;
         }
         let text_align = items[start..end].iter().find_map(|i| i.align);
+        let leading_milli = items[start..end].iter().find_map(|i| i.leading_milli);
         out.push(PrintBlock::List {
             ordered: matches!(kind, ListKind::Ordered),
             items: nest_list_items(&items[start..end], depth, band_indent),
             indent: band_indent,
             text_align,
+            leading_milli,
+            space_before_pt: None,
+            space_after_pt: None,
         });
         start = end;
     }
