@@ -26,7 +26,7 @@ use tessera_doc::io::export::{ExportOptions, ExportView, export_view};
 use tessera_doc::io::import::{MarkdownImportOptions, import_markdown_v0};
 use tessera_doc::layout::DocKind;
 use tessera_doc::render::pdf::{PdfBackend, PdfExportOptions, export_pdf, find_chrome};
-use tessera_doc::vault::Vault;
+use tessera_doc::vault::{Vault, VaultMarkdownImportOptions, import_markdown_vault};
 use uuid::Uuid;
 
 const VAULT_N: u8 = 8;
@@ -138,13 +138,6 @@ fn fill_copies(src: &Path, dest_dir: &Path, n: u8, name: &str, ext: &str) {
     }
 }
 
-fn import_copies(src_md: &Path, dest_dir: &Path, n: u8) {
-    for i in 0..n {
-        let out = dest_dir.join(format!("note{i}.tes"));
-        import_markdown_v0(src_md, &out, &import_opts()).unwrap();
-    }
-}
-
 fn sum_ext_bytes(dir: &Path, ext: &str) -> usize {
     fs::read_dir(dir)
         .unwrap()
@@ -251,7 +244,12 @@ fn bench_vault(c: &mut Criterion) {
     });
 
     let imported = tempdir().unwrap();
-    import_copies(&md_src, imported.path(), VAULT_N);
+    import_markdown_vault(
+        md_dir.path(),
+        imported.path(),
+        &VaultMarkdownImportOptions::default(),
+    )
+    .unwrap();
     group.bench_function("tes_vault_open_list_8_docs", |b| {
         b.iter(|| {
             let vault = Vault::open(black_box(imported.path())).unwrap();

@@ -3,6 +3,7 @@
 [![Crates.io](https://img.shields.io/crates/v/tessera-doc.svg)](https://crates.io/crates/tessera-doc)
 [![docs.rs](https://img.shields.io/docsrs/tessera-doc)](https://docs.rs/tessera-doc)
 ![Build](https://github.com/Latka-Industries/tessera/workflows/Build/badge.svg)
+[![Bench](https://github.com/Latka-Industries/tessera/actions/workflows/bench.yml/badge.svg)](https://github.com/Latka-Industries/tessera/actions/workflows/bench.yml)
 ![Rust](https://img.shields.io/badge/rust-1.95-orange.svg)
 
 **Open document format (`.tes`)** — mmap-friendly chunked binary for notes, wikis, manuscripts, research, and slides. Structure in the file; themes outside it; exports for humans and models.

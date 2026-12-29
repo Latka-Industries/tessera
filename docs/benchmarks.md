@@ -23,7 +23,7 @@ when a Chromium-family browser is detectable via [`find_chrome`](../src/render/p
 | `mmap_partial_chunk` | Open + decode chunk 1 on `note_one_chunk` and imported `lorem_long` |
 | `import_markdown` | MD → `.tes` for `minimal` and ~900 KiB `lorem_long` |
 | `export` | raw (small), linear + HTML on long fixture; native PDF on small; optional Chromium PDF |
-| `vault` | backlinks (8 hubs); Markdown vault full-file reads vs `.tes` vault open/list |
+| `vault` | backlinks (8 hubs); Markdown vault full-file reads vs `.tes` vault open/list after `import_markdown_vault` |
 
 ## Publishing numbers
 
