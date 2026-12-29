@@ -1,10 +1,8 @@
 name: Bench
 
-# Manual / weekly Criterion run — not on every PR (noisy + slow).
+# Manual Criterion run — not on every PR (noisy + slow).
 on:
   workflow_dispatch:
-  schedule:
-    - cron: "0 6 * * 1"
 
 jobs:
   open_format:

@@ -31,7 +31,7 @@ Do **not** invent timing claims in the README. Prefer:
 
 1. Point readers here / at `cargo bench --bench open_format`.
 2. Optionally paste a dated local or CI Criterion summary after a measured run.
-3. Optional workflow: `.github/workflows/bench.yml` (`workflow_dispatch` / schedule).
+3. Optional workflow: `.github/workflows/bench.yml` (`workflow_dispatch`).
 
 The same rule applies to **AI-friendly** claims: token overhead or retrieval
 quality for `export_ai_text()` / AI Markdown vs a `.md` baseline must be
